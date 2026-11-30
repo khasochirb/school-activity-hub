@@ -9,6 +9,7 @@ import { ConsoleFrame } from "../(console)/console-frame";
 import { getDictionary, translate } from "@/lib/i18n/dictionary";
 import { getCurrentLocale } from "@/lib/i18n/get-locale";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { identityImageUrl, schoolDisplayName, schoolShortName } from "@/lib/site/school-identity";
 import { SchoolSwitcher } from "./_components/school-switcher";
 import { AppShell } from "./_components/app-shell";
 
@@ -16,7 +17,14 @@ type AppShellProfile = {
   role: "parent" | "school_admin" | "student" | "teacher";
   full_name: string | null;
   school_id: string;
-  schools: { name: string; timezone: string | null } | null;
+  schools: {
+    logo_path: string | null;
+    name: string;
+    official_name: string | null;
+    short_name: string | null;
+    slug: string;
+    timezone: string | null;
+  } | null;
 };
 
 export default async function AdminLayout({
@@ -41,7 +49,7 @@ export default async function AdminLayout({
     timeServer("admin-layout.profile", () =>
       supabase
         .from("profiles")
-        .select("role, school_id, full_name, schools(name, timezone)")
+        .select("role, school_id, full_name, schools(name, timezone, slug, official_name, short_name, logo_path)")
         .eq("id", user.id)
         // A deactivated account gets no role menu: every link would dead-end.
         .eq("status", "active")
@@ -119,7 +127,11 @@ export default async function AdminLayout({
           ? {
               fullName: profile.full_name,
               role: profile.role,
-              schoolName: profile.schools?.name ?? null,
+              schoolLogoUrl: profile.schools
+                ? identityImageUrl(profile.schools.slug, "logo", profile.schools.logo_path)
+                : null,
+              schoolName: profile.schools ? schoolDisplayName(profile.schools) : null,
+              schoolShortName: profile.schools ? schoolShortName(profile.schools) : null,
               timeZone: profile.schools?.timezone ?? null,
             }
           : null

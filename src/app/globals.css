@@ -8736,3 +8736,552 @@ html[data-theme="dark"] .cl-land::before {
 .student-pick-results small, .student-pick-chosen small { color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .student-pick-chosen { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--primary-border); border-radius: var(--radius-control); background: var(--primary-soft); }
 .student-pick-chosen > span { display: grid; }
+
+/* ── Official school identity ───────────────────────────────────────────
+   The public site wears the school's own colour (--sb, --sb-dark, --sb-ink,
+   set on .site-shell from the school's settings), its crest and its photo. */
+.site-shell {
+  --sb: #1f3a93;
+  --sb-dark: #13245b;
+  --sb-ink: #fff;
+}
+
+.site-utility,
+.site-footer {
+  background: var(--sb-dark);
+  color: color-mix(in srgb, #fff 80%, var(--sb));
+}
+
+.site-utility a {
+  background: #fff;
+  color: var(--sb-dark);
+}
+
+.site-utility a:hover {
+  background: color-mix(in srgb, #fff 88%, var(--sb));
+}
+
+.site-utility-info {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+@media (max-width: 640px) {
+  .site-utility-hide {
+    display: none;
+  }
+}
+
+.site-header {
+  border-top: 3px solid var(--sb);
+}
+
+@media (min-width: 860px) {
+  .site-brand {
+    flex-basis: 24rem;
+  }
+}
+
+.site-h2 {
+  border-left-color: var(--sb);
+}
+
+.site-brand-motto {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-nav-link:hover,
+.site-nav-group[open] > .site-nav-link {
+  color: var(--sb);
+}
+
+.site-crest {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sb);
+  color: var(--sb-ink);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.site-crest[data-logo="true"] {
+  border-radius: 0;
+  background: transparent;
+}
+
+.site-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.site-crest-lg {
+  width: 72px;
+  height: 72px;
+  font-size: 1.4rem;
+}
+
+.site-footer .site-crest:not([data-logo="true"]) {
+  background: #fff;
+  color: var(--sb-dark);
+}
+
+.site-footer .site-crest[data-logo="true"] {
+  border-radius: 14px;
+  padding: 6px;
+  background: #fff;
+}
+
+.site-official {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 4px 10px 4px 7px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.site-official svg {
+  width: 16px;
+  height: 16px;
+  color: #ffd166;
+}
+
+.site-hero {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.16), transparent 42%),
+    linear-gradient(135deg, var(--sb-dark) 0%, var(--sb) 100%);
+}
+
+.site-hero[data-photo="true"] {
+  min-height: clamp(20rem, 46vw, 30rem);
+  background: var(--sb-dark);
+}
+
+.site-hero-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.site-hero[data-photo="true"]::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sb-dark) 25%, transparent) 0%,
+    color-mix(in srgb, var(--sb-dark) 88%, transparent) 100%
+  );
+  content: "";
+}
+
+.site-hero-text {
+  display: grid;
+  align-content: end;
+  gap: 12px;
+}
+
+.site-hero h1 {
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+.site-hero-motto {
+  max-width: 40ch;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: clamp(1.02rem, 2vw, 1.2rem);
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.site-hero-meta {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.9rem;
+}
+
+.site-hero-next {
+  background: color-mix(in srgb, var(--sb-dark) 55%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.site-hero-next-label,
+.site-crumb {
+  color: #ffd166;
+}
+
+.site-pagehead {
+  background: linear-gradient(135deg, var(--sb-dark), var(--sb));
+}
+
+.site-footer-top {
+  display: grid;
+  gap: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 26px;
+}
+
+@media (min-width: 860px) {
+  .site-footer-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+}
+
+.site-footer-brand {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.site-footer-brand > div {
+  display: grid;
+  gap: 6px;
+}
+
+.site-footer-name {
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 760;
+  line-height: 1.3;
+}
+
+.site-footer-motto {
+  color: color-mix(in srgb, #fff 72%, var(--sb));
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.site-footer-contact {
+  display: grid;
+  gap: 14px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+}
+
+.site-footer-contact dt {
+  color: color-mix(in srgb, #fff 60%, var(--sb));
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.site-footer-contact dd {
+  margin-top: 3px;
+  color: #fff;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.site-footer-contact a {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 3px;
+}
+
+.site-footer-cols a {
+  color: color-mix(in srgb, #fff 78%, var(--sb));
+}
+
+.site-footer-base {
+  color: color-mix(in srgb, #fff 58%, var(--sb));
+}
+
+/* Settings: the identity editor. */
+.identity-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.identity-status {
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: var(--card-soft);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.identity-status[data-official="true"] {
+  background: color-mix(in srgb, var(--cl-green, #16a34a) 12%, transparent);
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.identity-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.identity-images {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .identity-images {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}
+
+.identity-image {
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.identity-image[data-kind="logo"] {
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+}
+
+.identity-image h3 {
+  font-size: 0.95rem;
+  font-weight: 720;
+}
+
+.identity-image-preview {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--card-soft);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.identity-image[data-kind="logo"] .identity-image-preview {
+  width: 96px;
+  height: 96px;
+}
+
+.identity-image[data-kind="hero"] .identity-image-preview {
+  aspect-ratio: 16 / 9;
+}
+
+.identity-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.identity-image[data-kind="hero"] .identity-image-preview img {
+  object-fit: cover;
+}
+
+.identity-form {
+  display: grid;
+  gap: 18px;
+}
+
+.identity-form fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.identity-form legend {
+  padding-right: 8px;
+  font-size: 0.92rem;
+  font-weight: 720;
+}
+
+.identity-row {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .identity-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.identity-field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.identity-field input {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.identity-field input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.identity-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.identity-color {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.identity-swatch-pick input {
+  width: 48px;
+  height: 40px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  background: var(--card);
+}
+
+.identity-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.identity-preset {
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.identity-preset[aria-pressed="true"] {
+  border-color: var(--card);
+  box-shadow: 0 0 0 2px var(--foreground);
+}
+
+.identity-color-sample {
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.identity-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cl-schoolav[data-logo="true"] {
+  overflow: hidden;
+  padding: 8px;
+  background: var(--card);
+}
+
+.cl-schoolav img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The app's top bar: the school's crest beside the platform mark. */
+.app-school-crest {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-school-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Sign-in for one school: its crest, name and colour above the form. */
+.login-school {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.login-school .site-crest {
+  width: 72px;
+  height: 72px;
+  font-size: 1.4rem;
+}
+
+.login-school-name {
+  max-width: 28ch;
+  font-size: 1.05rem;
+  font-weight: 760;
+  line-height: 1.3;
+}
+
+.login-school .site-official {
+  background: color-mix(in srgb, var(--sb) 12%, transparent);
+  color: var(--sb);
+}
+
+.identity-msg {
+  color: #b91c1c;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.identity-msg[data-ok="true"] {
+  color: #15803d;
+}
+
+.site-sidenav a[aria-current="page"] {
+  background: color-mix(in srgb, var(--sb) 12%, transparent);
+  color: var(--sb);
+}
+
+.site-tile-arrow,
+.site-tile:hover .site-tile-title {
+  color: var(--sb);
+}

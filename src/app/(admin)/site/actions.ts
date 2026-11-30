@@ -61,7 +61,7 @@ export async function createSitePage(formData: FormData) {
     .eq("school_id", profile.school_id)
     .returns<Array<{ position: number; slug: string }>>();
   // "visit" is the site's own visit-counter route, so no page may take it.
-  const taken = new Set([...(existing ?? []).map((page) => page.slug), "visit"]);
+  const taken = new Set([...(existing ?? []).map((page) => page.slug), "visit", "logo", "hero"]);
   const base = toSlug(values.title).slice(0, 56).replace(/-+$/g, "") || "page";
   let slug = base.length >= 2 ? base : `${base}-page`;
 

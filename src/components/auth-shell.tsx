@@ -18,12 +18,15 @@ export async function AuthShell({
   children,
   description,
   eyebrow,
+  header,
   title,
 }: {
   backLink?: { href: string; label: string };
   children: ReactNode;
   description: string;
   eyebrow?: string;
+  // Shown above the title, e.g. the crest of the school being signed in to.
+  header?: ReactNode;
   title: string;
 }) {
   const locale = await getCurrentLocale();
@@ -105,6 +108,7 @@ export async function AuthShell({
         </div>
 
         <section className="mx-auto my-auto w-full max-w-md py-10">
+          {header}
           {eyebrow ? <p className="page-eyebrow mb-4">{eyebrow}</p> : null}
           <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
             {title}
