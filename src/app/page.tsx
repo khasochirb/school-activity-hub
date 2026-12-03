@@ -160,16 +160,30 @@ export default async function HomePage() {
                     {t("landing.studentJoinWithInvite")}
                   </Link>
                   <Link className="cl-btn-soft min-h-12 px-5 text-[15px]" href="/login">
-                    {t("landing.staffSignIn")}
+                    {t("landing.signIn")}
                   </Link>
                 </>
               )}
             </div>
             {!user ? (
-              <p className="mt-4 flex items-center gap-2 text-sm text-[var(--muted)]">
-                <LandingIcon name="key" />
-                {t("landing.studentInviteHelper")}
-              </p>
+              <div className="mt-4 flex flex-col gap-2 text-sm text-[var(--muted)]">
+                <p className="flex items-center gap-2">
+                  <LandingIcon name="key" />
+                  {t("landing.studentInviteHelper")}
+                </p>
+                <p>
+                  {t("auth.alreadyRegistered")}{" "}
+                  <Link className="font-semibold text-[var(--foreground)] underline" href="/login">
+                    {t("landing.signIn")}
+                  </Link>
+                </p>
+                <p>
+                  {t("family.join.parentInstead")}{" "}
+                  <Link className="font-semibold text-[var(--foreground)] underline" href="/join/parent">
+                    {t("family.join.parentLink")}
+                  </Link>
+                </p>
+              </div>
             ) : null}
           </div>
 
