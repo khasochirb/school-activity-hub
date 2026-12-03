@@ -104,7 +104,7 @@ export async function AuthShell({
           </div>
         </div>
 
-        <section className="mx-auto my-auto w-full max-w-md py-10">
+        <section className="mx-auto w-full max-w-md pb-10 pt-6 sm:my-auto sm:py-10">
           {eyebrow ? <p className="page-eyebrow mb-4">{eyebrow}</p> : null}
           <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
             {title}
@@ -153,12 +153,7 @@ function AuthPanelPreview({
             className={`auth-panel-card rounded-2xl p-4 shadow-xl ${card.tilt}`}
             key={card.category}
           >
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-lg font-bold">{card.category}</span>
-              <span className="auth-panel-join rounded-full px-3 py-1 text-xs font-bold">
-                {t("clubs.actions.join")}
-              </span>
-            </div>
+            <span className="text-lg font-bold">{card.category}</span>
             <p className="mt-1 text-sm opacity-75">
               {tf("studentProfile.clubsForYou.reason", { interest: card.category })}
             </p>
