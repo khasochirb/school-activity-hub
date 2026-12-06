@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatCalendarDateBadge, formatTime } from "@/lib/i18n/date-format";
 import { getPublicActivities, getPublicClubs } from "@/lib/site/school-site";
-import { getSiteLabels, loadPublicSite } from "./site-data";
+import { getSiteLabels, loadPublicSite, schoolSiteMetadata } from "./site-data";
 import { SiteFrame, SiteHome } from "./site-view";
 import { VisitBeacon } from "./visit-beacon";
 
@@ -11,7 +11,7 @@ type Params = { params: Promise<{ school: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const site = await loadPublicSite((await params).school);
 
-  return site ? { title: site.school.name } : {};
+  return site ? schoolSiteMetadata(site.school) : {};
 }
 
 // Public: no sign-in. Shows only published pages, approved upcoming activities
@@ -25,20 +25,19 @@ export default async function SchoolSiteHome({ params }: Params) {
   }
 
   const [{ labels, locale }, activities, clubs] = await Promise.all([
-    getSiteLabels(),
+    getSiteLabels(site.school),
     getPublicActivities(site.school.id, 3),
     getPublicClubs(site.school.id),
   ]);
 
   return (
-    <SiteFrame labels={labels} schoolName={site.school.name} schoolSlug={site.school.slug} tree={site.tree}>
+    <SiteFrame labels={labels} school={site.school} tree={site.tree}>
       <VisitBeacon school={site.school.slug} />
       <SiteHome
         activities={activities}
         clubs={clubs}
         labels={labels}
-        schoolName={site.school.name}
-        schoolSlug={site.school.slug}
+        school={site.school}
         tree={site.tree}
         when={(activity) => {
           const zone = site.school.timezone;

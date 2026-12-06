@@ -324,6 +324,55 @@ function parseProfileStatus(status: string): ProfileStatus | null {
     : null;
 }
 
+// Marks a school as an official partner (agreement signed), or removes the
+// mark. Its public page and sign-in page then show the official badge.
+export async function setSchoolOfficialPartner(formData: FormData) {
+  const platformAdmin = await requirePlatformAdmin();
+  const i18n = await getServerI18n();
+  const schoolId = String(formData.get("school_id") ?? "").trim();
+  const official = formData.get("official") === "true";
+
+  if (!isUuid(schoolId)) {
+    redirect("/super-admin/schools");
+  }
+
+  const admin = createAdminClient();
+  const { data: school, error } = await admin
+    .from("schools")
+    .update({ partnered_at: official ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+    .eq("id", schoolId)
+    .select("slug")
+    .maybeSingle<{ slug: string }>();
+
+  if (error || !school) {
+    redirectWithMessage(
+      schoolId,
+      "error",
+      i18n.tf("superAdmin.schoolDetail.errors.updateFailed", {
+        error: i18n.t("common.somethingWentWrong"),
+      }),
+    );
+  }
+
+  await createPlatformAuditLog({
+    action: official ? "platform.school.marked_official" : "platform.school.unmarked_official",
+    actor: platformAdmin,
+    metadata: { school_slug: school.slug },
+    targetId: schoolId,
+    targetSchoolId: schoolId,
+    targetType: "school",
+  });
+
+  revalidateSchoolPages(schoolId);
+  revalidatePath(`/s/${school.slug}`, "layout");
+  revalidatePath("/settings");
+  redirectWithMessage(
+    schoolId,
+    "success",
+    i18n.t(official ? "superAdmin.schoolDetail.official.marked" : "superAdmin.schoolDetail.official.unmarked"),
+  );
+}
+
 function revalidateSchoolPages(schoolId: string) {
   revalidatePath("/super-admin");
   revalidatePath("/super-admin/schools");

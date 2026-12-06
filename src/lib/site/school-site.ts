@@ -2,8 +2,9 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildPageTree, type SitePage } from "./page-tree";
+import { SCHOOL_IDENTITY_COLUMNS, type SchoolIdentity } from "./school-identity";
 
-export type PublicSchool = { id: string; name: string; slug: string; timezone: string };
+export type PublicSchool = SchoolIdentity & { id: string; name: string; province: string | null; slug: string; timezone: string };
 
 export type PublicActivity = {
   category: string | null;
@@ -29,7 +30,7 @@ export async function getPublicSchool(slug: string): Promise<PublicSchool | null
 
   const { data } = await createAdminClient()
     .from("schools")
-    .select("id, name, slug, timezone")
+    .select(`id, name, slug, timezone, province, ${SCHOOL_IDENTITY_COLUMNS}`)
     .eq("slug", slug)
     .eq("status", "active")
     .maybeSingle<PublicSchool>();
