@@ -188,12 +188,21 @@ async function Results({
     survey.anonymous
       ? Promise.resolve({ data: null })
       : admin
-          .from("survey_respondents")
-          .select("responded_at, profiles(full_name)")
+          .from("survey_responses")
+          .select("grade_level, homeroom, role, submitted_on, profiles(full_name)")
           .eq("survey_id", survey.id)
-          .order("responded_at", { ascending: false })
-          .limit(500)
-          .returns<Array<{ profiles: { full_name: string | null } | null; responded_at: string }>>(),
+          .not("profile_id", "is", null)
+          .order("submitted_on", { ascending: false })
+          .limit(1000)
+          .returns<
+            Array<{
+              grade_level: number | null;
+              homeroom: string | null;
+              profiles: { full_name: string | null } | null;
+              role: string;
+              submitted_on: string;
+            }>
+          >(),
   ]);
   const responses = responseData ?? [];
   const summaries = summarizeSurvey(survey.questions, responses);
@@ -228,12 +237,29 @@ async function Results({
         <details className="cl-card survey-who">
           <summary>{fill("surveys.results.whoAnswered", { count: respondentData.length })}</summary>
           <ul>
-            {respondentData.map((row, index) => (
-              <li key={index}>
-                <span>{row.profiles?.full_name ?? "—"}</span>
-                <small>{formatDate(row.responded_at, locale)}</small>
-              </li>
-            ))}
+            {[...respondentData]
+              .sort(
+                (a, b) =>
+                  (a.grade_level ?? 99) - (b.grade_level ?? 99) ||
+                  (a.homeroom ?? "").localeCompare(b.homeroom ?? "") ||
+                  (a.profiles?.full_name ?? "").localeCompare(b.profiles?.full_name ?? ""),
+              )
+              .map((row, index) => (
+                <li key={index}>
+                  <span className="survey-who-name">{row.profiles?.full_name ?? "—"}</span>
+                  <span className="survey-who-class">
+                    {row.role === "student"
+                      ? [
+                          row.grade_level !== null ? fill("surveys.builder.grade", { grade: row.grade_level }) : null,
+                          row.homeroom ? `${t("surveys.export.class")}: ${row.homeroom}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "—"
+                      : t(row.role === "school_admin" ? "roles.schoolAdmin" : `roles.${row.role}`)}
+                  </span>
+                  <small>{formatDate(row.submitted_on, locale)}</small>
+                </li>
+              ))}
           </ul>
         </details>
       ) : null}

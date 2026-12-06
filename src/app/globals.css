@@ -8835,3 +8835,9 @@ html[data-theme="dark"] .cl-land::before {
 .survey-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .survey-save-row small { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
 .survey-draft-note { flex-basis: 100%; margin: 0; }
+.survey-who li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--border); }
+.survey-who li:first-child { border-top: 0; }
+.survey-who-name { font-weight: 600; overflow-wrap: anywhere; }
+.survey-who-class { grid-column: 1; color: var(--muted); font-size: 13px; }
+.survey-who li small { grid-column: 2; grid-row: 1; }
+@media (min-width: 640px) { .survey-who li { grid-template-columns: minmax(0, 1fr) 14rem auto; } .survey-who-class { grid-column: 2; grid-row: 1; } .survey-who li small { grid-column: 3; } }
