@@ -76,6 +76,7 @@ const mobilePrimaryNav: Record<Role, RoleAwareNavItem[]> = {
     { href: "/schedule", labelKey: "nav.schedule" },
     { href: "/clubs", labelKey: "nav.clubs" },
     { href: "/portfolio", labelKey: "nav.portfolio" },
+    { href: "/surveys", labelKey: "nav.surveys" },
     { href: "/club-requests", labelKey: "nav.clubIdeas" },
     { href: "/announcements", labelKey: "nav.announcements" },
     { href: "/safety", intentPrefetch: false, labelKey: "nav.safety" },
@@ -132,6 +133,11 @@ const mobileNavGroups: Array<{
       {
         href: "/announcements",
         labelKey: "nav.announcements",
+        roles: ["school_admin", "teacher"],
+      },
+      {
+        href: "/surveys",
+        labelKey: "nav.surveys",
         roles: ["school_admin", "teacher"],
       },
       {
@@ -192,6 +198,7 @@ const mobileNavGroups: Array<{
     items: [
       { href: "/safety", intentPrefetch: false, labelKey: "nav.safety" },
       { href: "/privacy", intentPrefetch: false, labelKey: "nav.privacy" },
+      { href: "/feedback", intentPrefetch: false, labelKey: "nav.feedback" },
     ],
   },
   {
@@ -228,6 +235,11 @@ const mobileNavGroups: Array<{
       {
         href: "/super-admin/connections",
         labelKey: "nav.platformConnections",
+        platformAdminOnly: true,
+      },
+      {
+        href: "/super-admin/feedback",
+        labelKey: "nav.platformFeedback",
         platformAdminOnly: true,
       },
       {

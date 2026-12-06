@@ -44,6 +44,7 @@ export async function ConsoleFrame({
         platformAdmins: t("nav.platformAdmins"),
         reports: t("nav.reports"),
         schoolSites: t("nav.schoolSites"),
+        feedback: t("nav.platformFeedback"),
         schools: t("nav.schools"),
         sectionManage: t("superAdmin.sites.console.sectionManage"),
         sectionSystem: t("superAdmin.sites.console.sectionSystem"),

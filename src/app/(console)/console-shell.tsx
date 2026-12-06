@@ -20,6 +20,7 @@ export type ConsoleShellLabels = {
   sectionSchool: string;
   students: string;
   connections: string;
+  feedback: string;
   language: string;
   loggingOut: string;
   logout: string;
@@ -42,6 +43,7 @@ const ICONS: Record<string, string[]> = {
   approvals: ["M3 12h5l2 3h4l2-3h5", "M5 5h14l2 7v7H3v-7z"],
   connections: ["M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5", "M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"],
   dashboard: ["M3 3h7v9H3z", "M14 3h7v5h-7z", "M14 12h7v9h-7z", "M3 16h7v5H3z"],
+  feedback: ["M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"],
   events: ["M4 6h16v15H4z", "M4 10h16", "M8 3v4", "M16 3v4"],
   log: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
   reports: ["M5 20V10", "M12 20V4", "M19 20v-7"],
@@ -85,6 +87,7 @@ export function ConsoleShell({
     { href: "/super-admin/schools", icon: "schools", label: labels.schools },
     { href: "/super-admin/sites", icon: "sites", label: labels.schoolSites },
     { href: "/super-admin/connections", icon: "connections", label: labels.connections },
+    { href: "/super-admin/feedback", icon: "feedback", label: labels.feedback },
   ];
   // One school at a time, the one picked above them. Never mixed.
   const school = [
