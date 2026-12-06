@@ -9420,3 +9420,42 @@ html[data-theme="dark"] .cl-land::before {
 .club-attendance-choice label[data-status="present"] input:checked + span { border-color: #16a34a; background: #16a34a; color: #fff; }
 .club-attendance-choice label[data-status="absent"] input:checked + span { border-color: #dc2626; background: #dc2626; color: #fff; }
 .club-attendance-choice label[data-status="excused"] input:checked + span { border-color: #d97706; background: #d97706; color: #fff; }
+
+/* Printed parent permission letters */
+.permission-print { min-height: 100vh; padding: 16px; background: var(--background); color: var(--foreground); }
+.permission-print-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 48rem; margin: 0 auto 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.permission-print-bar p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.permission-print-bar .permission-print-warn { color: #b45309; }
+.permission-letter { max-width: 48rem; margin: 0 auto 20px; padding: 32px 36px; border: 1px solid #d4d4d8; border-radius: 8px; background: #fff; color: #111; font-size: 15px; line-height: 1.55; }
+.permission-letter header { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #111; text-align: center; }
+.permission-letter-school { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
+.permission-letter h1 { margin: 6px 0 0; font-size: 22px; font-weight: 800; }
+.permission-letter h2 { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+.permission-letter dl { display: grid; gap: 8px; margin: 0 0 16px; }
+.permission-letter dl > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 10px; align-items: end; }
+.permission-letter dt { color: #52525b; font-size: 13.5px; }
+.permission-letter dd { margin: 0; overflow-wrap: anywhere; }
+.permission-line { display: block; min-height: 1.5em; border-bottom: 1px solid #71717a; }
+.permission-letter-note { margin: 0 0 16px; padding: 10px 12px; border-left: 3px solid #111; background: #f4f4f5; }
+.permission-letter-note p { margin: 0; white-space: pre-line; }
+.permission-letter-answer { margin: 0 0 16px; }
+.permission-letter-answer p { margin: 0 0 8px; }
+.permission-letter-choice { display: flex; flex-wrap: wrap; gap: 28px; font-weight: 700; }
+.permission-letter-sign > div { grid-template-columns: 10rem minmax(0, 1fr); }
+.permission-letter footer { margin-top: 18px; padding-top: 10px; border-top: 1px dashed #a1a1aa; color: #52525b; font-size: 13px; }
+@media (max-width: 560px) { .permission-letter { padding: 20px 16px; } .permission-letter dl > div { grid-template-columns: 1fr; gap: 2px; } }
+@media print {
+  .permission-print { padding: 0; background: #fff; }
+  .permission-print-bar { display: none; }
+  .permission-letter { max-width: none; margin: 0; padding: 0; border: 0; break-after: page; }
+  .permission-letter:last-child { break-after: auto; }
+}
+.family-permission-note { display: block; margin-top: 6px; padding: 8px 10px; border-radius: var(--radius-control); background: var(--card-soft); font-size: 13.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.family-permission-note b { font-weight: 700; }
+.family-waiting { display: grid; gap: 6px; padding: 16px; border-color: #f59e0b; background: color-mix(in srgb, #f59e0b 8%, var(--card)); }
+.family-waiting h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.family-waiting p { margin: 0; color: var(--muted); font-size: 14px; }
+.family-waiting ul { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.family-waiting a { color: inherit; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.family-waiting small { color: var(--muted); }
+.family-child { scroll-margin-top: 16px; }

@@ -20,7 +20,9 @@ export type FamilyChild = {
   schoolName: string | null;
   upcoming: Array<{
     id: string;
+    endsAt: string;
     location: string | null;
+    permissionNote: string | null;
     permissionRequired: boolean;
     permissionStatus: string;
     startsAt: string;
@@ -95,7 +97,7 @@ export async function getFamilyChildren(parent: ParentViewer): Promise<FamilyChi
       >(),
     admin
       .from("event_attendees")
-      .select("student_roster_id, status, permission_status, events(id, title, starts_at, location, status, permission_required)")
+      .select("student_roster_id, status, permission_status, events(id, title, starts_at, ends_at, location, status, permission_required, permission_note)")
       .in("student_roster_id", rosterIds)
       .in("status", ["registered", "attended"])
       .returns<
@@ -103,6 +105,8 @@ export async function getFamilyChildren(parent: ParentViewer): Promise<FamilyChi
           events: {
             id: string;
             location: string | null;
+            ends_at: string;
+            permission_note: string | null;
             permission_required: boolean;
             starts_at: string;
             status: string;
@@ -124,6 +128,8 @@ export async function getFamilyChildren(parent: ParentViewer): Promise<FamilyChi
       .map((row) => ({
         id: row.events!.id,
         location: row.events!.location,
+        endsAt: row.events!.ends_at,
+        permissionNote: row.events!.permission_note,
         permissionRequired: row.events!.permission_required,
         permissionStatus: row.permission_status,
         startsAt: row.events!.starts_at,

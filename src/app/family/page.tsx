@@ -27,12 +27,38 @@ export default async function FamilyPage() {
   if (!parent) redirect("/dashboard");
 
   const children = await getFamilyChildren(parent);
+  // Everything still waiting for this parent's yes or no, across children.
+  const waiting = children.flatMap((child) =>
+    child.upcoming
+      .filter((event) => event.permissionRequired && event.permissionStatus !== "received" && event.permissionStatus !== "declined")
+      .map((event) => ({ child, event })),
+  );
 
   return (
     <div className="family-page">
       <FamilyHeader name={parent.fullName} />
 
       <main className="family-main">
+        {waiting.length ? (
+          <section className="cl-card family-waiting" aria-live="polite">
+            <h2>{tf("family.permission.waitingTitle", { count: waiting.length })}</h2>
+            <p>{t("family.permission.waitingHint")}</p>
+            <ul>
+              {waiting.map(({ child, event }) => (
+                <li key={`${child.rosterId}-${event.id}`}>
+                  <a href={`#child-${child.rosterId}`}>
+                    <b>{child.displayName}</b> · {event.title}
+                    <small>
+                      {" "}
+                      · {formatDate(event.startsAt, locale)}
+                    </small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {children.length ? null : (
           <div className="cl-card cl-empty">
             <b className="block text-[var(--foreground)]">{t("family.empty.title")}</b>
@@ -41,7 +67,7 @@ export default async function FamilyPage() {
         )}
 
         {children.map((child) => (
-          <section className="cl-card family-child" key={child.rosterId}>
+          <section className="cl-card family-child" id={`child-${child.rosterId}`} key={child.rosterId}>
             <header className="family-child-head">
               <span aria-hidden="true" className="founder-avatar">
                 {initials(child.displayName)}
@@ -85,6 +111,11 @@ export default async function FamilyPage() {
                           {formatDate(event.startsAt, locale)} · {formatTime(event.startsAt, locale)}
                           {event.location ? ` · ${event.location}` : ""}
                         </small>
+                        {event.permissionRequired && event.permissionNote ? (
+                          <span className="family-permission-note">
+                            <b>{t("family.permission.noteFromTeacher")}</b> {event.permissionNote}
+                          </span>
+                        ) : null}
                       </span>
                       {event.permissionRequired ? (
                         <span className="family-permission">
