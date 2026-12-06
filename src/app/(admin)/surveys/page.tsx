@@ -117,6 +117,7 @@ export default async function SurveysPage() {
                     {t(`surveys.audiences.${survey.audience}`)} ·{" "}
                     {formatTranslation(dictionary, "surveys.responseCount", { count: counts.get(survey.id) ?? 0 })}
                     {closes(survey) ? ` · ${closes(survey)}` : ""}
+                    {survey.status === "draft" ? ` · ${t("surveys.draftHidden")}` : ""}
                   </span>
                 </span>
                 <span className="badge survey-status" data-status={survey.status}>

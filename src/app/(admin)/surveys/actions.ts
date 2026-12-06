@@ -8,7 +8,7 @@ import { logServerError } from "@/lib/errors/server-error";
 import { getDictionary, translate } from "@/lib/i18n/dictionary";
 import { getCurrentLocale } from "@/lib/i18n/get-locale";
 import { notify } from "@/lib/notifications/notify";
-import { canCreateSurveys, canManageSurvey, getSurveyActor, loadSurvey } from "@/lib/surveys/survey-access";
+import { SURVEY_COLUMNS, canCreateSurveys, canManageSurvey, getSurveyActor, loadSurvey } from "@/lib/surveys/survey-access";
 import {
   SURVEY_LIMITS,
   collectSurveyAnswers,
@@ -16,6 +16,7 @@ import {
   parseSurveyQuestions,
   surveyAcceptsAnswers,
   surveyAsks,
+  type SurveyRow,
 } from "@/lib/surveys/survey-form";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -66,6 +67,8 @@ export async function saveSurvey(_state: SurveyActionState, formData: FormData):
   }
 
   const parsed = parseSurveyQuestions(String(formData.get("questions") ?? ""), randomUUID);
+  // "Save and open": a draft goes straight to the people it asks.
+  const thenOpen = formData.get("then") === "open";
 
   if (parsed.error) return fail(await t(`surveys.errors.${parsed.error}`));
 
@@ -101,6 +104,8 @@ export async function saveSurvey(_state: SurveyActionState, formData: FormData):
       return fail(await t("surveys.errors.saveFailed"));
     }
 
+    if (thenOpen && survey.status === "draft") await openDraft(admin, survey.id, actor.id);
+
     revalidatePath("/surveys");
     revalidatePath(`/surveys/${survey.id}`);
     redirect(`/surveys/${survey.id}?saved=1`);
@@ -123,8 +128,32 @@ export async function saveSurvey(_state: SurveyActionState, formData: FormData):
     return fail(await t("surveys.errors.saveFailed"));
   }
 
+  if (thenOpen) await openDraft(admin, data.id, actor.id);
+
   revalidatePath("/surveys");
   redirect(`/surveys/${data.id}?saved=1`);
+}
+
+// Opens a draft and tells everyone it asks.
+async function openDraft(admin: ReturnType<typeof createAdminClient>, surveyId: string, senderId: string) {
+  const now = new Date().toISOString();
+  const { data, error } = await admin
+    .from("surveys")
+    .update({ closed_at: null, opened_at: now, status: "open", updated_at: now })
+    .eq("id", surveyId)
+    .eq("status", "draft")
+    .select(SURVEY_COLUMNS)
+    .maybeSingle<SurveyRow>();
+
+  if (error) {
+    logServerError("Survey open failed", error, { surveyId });
+    return;
+  }
+
+  if (data) {
+    await notifyAudience(admin, data, senderId);
+    revalidatePath("/dashboard");
+  }
 }
 
 // Open (and notify everyone it asks), close, or reopen a survey.
@@ -169,7 +198,7 @@ export async function setSurveyStatus(formData: FormData) {
 
 async function notifyAudience(
   admin: ReturnType<typeof createAdminClient>,
-  survey: NonNullable<Awaited<ReturnType<typeof loadSurvey>>>,
+  survey: SurveyRow,
   senderId: string,
 ) {
   const recipients = new Set<string>();

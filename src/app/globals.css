@@ -8832,3 +8832,6 @@ html[data-theme="dark"] .cl-land::before {
 .survey-prompt b { display: block; overflow-wrap: anywhere; }
 .survey-prompt small { display: block; color: var(--muted); font-size: 13px; }
 .survey-prompt:hover { background: var(--cl-hover); }
+.survey-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.survey-save-row small { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
+.survey-draft-note { flex-basis: 100%; margin: 0; }

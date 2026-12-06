@@ -36,6 +36,7 @@ export default async function EditSurveyPage({ params }: { params: Promise<{ sur
         <SurveyBuilder
           initial={{
             anonymous: survey.anonymous,
+            isDraft: survey.status === "draft",
             audience: survey.audience,
             closesOn: closesOnValue(survey.closes_at),
             description: survey.description ?? "",

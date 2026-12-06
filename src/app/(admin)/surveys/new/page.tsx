@@ -26,6 +26,7 @@ export default async function NewSurveyPage() {
         <SurveyBuilder
           initial={{
             anonymous: false,
+            isDraft: true,
             audience: "students",
             closesOn: "",
             description: "",

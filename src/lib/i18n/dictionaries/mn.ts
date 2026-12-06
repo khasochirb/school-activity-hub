@@ -3668,6 +3668,7 @@ export const mn = {
     },
   },
   surveys: {
+    draftHidden: "одоогоор харагдахгүй",
     anonymousShort: "Нэргүй",
     answerNow: "Бөглөх",
     waitingHint: "Сургууль тань асууж байна. Хэдхэн минут л болно.",
@@ -3707,6 +3708,9 @@ export const mn = {
       open: "Нээлттэй",
     },
     builder: {
+      saveAndOpen: "Хадгалаад нээх",
+      saveAndOpenHint: "Нээхэд судалгаа хамаарах бүх хүнд харагдаж, мэдэгдэл очно.",
+      saveDraft: "Ноорог болгон хадгалах",
       addOption: "Сонголт нэмэх",
       addQuestion: "Асуулт нэмэх",
       anonymous: "Нэргүй",
@@ -3742,6 +3746,7 @@ export const mn = {
       type: "Асуултын төрөл",
     },
     manage: {
+      draftNotice: "Энэ судалгаа ноорог байна: одоогоор хэн ч харахгүй. Бэлэн болмогц «Судалгааг нээх» дарна уу.",
       cancel: "Болих",
       close: "Судалгааг хаах",
       delete: "Устгах",

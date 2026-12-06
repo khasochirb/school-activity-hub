@@ -44,6 +44,9 @@ export type SurveyBuilderLabels = {
   removeOption: string;
   required: string;
   save: string;
+  saveAndOpen: string;
+  saveAndOpenHint: string;
+  saveDraft: string;
   saving: string;
   scaleHint: string;
   title: string;
@@ -53,6 +56,7 @@ export type SurveyBuilderLabels = {
 
 export type SurveyBuilderInitial = {
   anonymous: boolean;
+  isDraft: boolean;
   audience: SurveyAudience;
   closesOn: string;
   description: string;
@@ -77,6 +81,7 @@ export function SurveyBuilder({
   locked: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveSurvey, initialState);
+  const isDraft = initial.isDraft;
   const [audience, setAudience] = useState<SurveyAudience>(initial.audience);
   const [questions, setQuestions] = useState<Draft[]>(() =>
     initial.questions.map((question, index) => ({ ...question, key: `q${index}` })),
@@ -360,9 +365,21 @@ export function SurveyBuilder({
           {state.message}
         </p>
       ) : null}
-      <button className="btn btn-primary min-h-11 w-full sm:w-auto" disabled={pending} type="submit">
-        {pending ? labels.saving : labels.save}
-      </button>
+      {isDraft ? (
+        <div className="survey-save-row">
+          <button className="btn btn-primary min-h-11" disabled={pending} name="then" type="submit" value="open">
+            {pending ? labels.saving : labels.saveAndOpen}
+          </button>
+          <button className="btn btn-secondary min-h-11" disabled={pending} type="submit">
+            {labels.saveDraft}
+          </button>
+          <small>{labels.saveAndOpenHint}</small>
+        </div>
+      ) : (
+        <button className="btn btn-primary min-h-11 w-full sm:w-auto" disabled={pending} type="submit">
+          {pending ? labels.saving : labels.save}
+        </button>
+      )}
     </form>
   );
 }

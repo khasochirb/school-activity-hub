@@ -3657,6 +3657,7 @@ export const en = {
     },
   },
   surveys: {
+    draftHidden: "not visible yet",
     anonymousShort: "Anonymous",
     answerNow: "Answer",
     waitingHint: "Your school is asking. It takes a few minutes.",
@@ -3696,6 +3697,9 @@ export const en = {
       open: "Open",
     },
     builder: {
+      saveAndOpen: "Save and open",
+      saveAndOpenHint: "Opening shows the survey to everyone it asks and sends them a notification.",
+      saveDraft: "Save as draft",
       addOption: "Add option",
       addQuestion: "Add a question",
       anonymous: "Anonymous",
@@ -3731,6 +3735,7 @@ export const en = {
       type: "Question type",
     },
     manage: {
+      draftNotice: "This survey is a draft: nobody can see it yet. Press “Open survey” when it is ready.",
       cancel: "Cancel",
       close: "Close survey",
       delete: "Delete",

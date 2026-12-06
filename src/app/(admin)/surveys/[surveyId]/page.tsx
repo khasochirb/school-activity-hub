@@ -158,7 +158,9 @@ function ManageBar({ accepts, survey, t }: { accepts: boolean; survey: Survey; t
           {t("surveys.manage.delete")}
         </ConfirmSubmitButton>
       </form>
-      {survey.status === "draft" ? <p className="survey-manage-hint">{t("surveys.manage.openHint")}</p> : null}
+      {survey.status === "draft" ? (
+        <p className="notice-box notice-warning survey-draft-note">{t("surveys.manage.draftNotice")}</p>
+      ) : null}
     </div>
   );
 }
