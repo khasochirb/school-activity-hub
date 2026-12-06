@@ -8769,7 +8769,7 @@ html[data-theme="dark"] .cl-land::before {
 .survey-scale { display: grid; gap: 6px; }
 .survey-scale > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 22rem; }
 .survey-scale label { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-control); font-weight: 700; cursor: pointer; }
-.survey-scale label:has(input:checked) { border-color: var(--primary); background: var(--primary); color: #fff; }
+.survey-scale label:has(input:checked) { border-color: var(--primary); background: var(--primary); color: var(--primary-contrast); }
 .survey-scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .survey-scale label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .survey-scale p { display: flex; justify-content: space-between; max-width: 22rem; margin: 0; color: var(--muted); }
@@ -9459,3 +9459,22 @@ html[data-theme="dark"] .cl-land::before {
 .family-waiting a { color: inherit; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .family-waiting small { color: var(--muted); }
 .family-child { scroll-margin-top: 16px; }
+
+/* How-to tips */
+.page-tip { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; background: var(--primary-soft); }
+.page-tip-icon { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--primary); color: var(--primary-contrast); font-weight: 700; font-size: 15px; }
+.page-tip-body { display: grid; gap: 6px; min-width: 0; }
+.page-tip-body ol { display: grid; gap: 4px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.page-tip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+.page-tip-link { color: var(--primary-strong); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.help-video { display: flex; gap: 14px; align-items: center; color: inherit; text-decoration: none; }
+.help-video span:last-child { display: grid; gap: 2px; }
+.help-video small { color: var(--muted); }
+.help-video-play { display: inline-grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--primary); color: var(--primary-contrast); }
+.help-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.help-item { display: grid; gap: 8px; padding: 16px; }
+.help-item header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.help-item h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.help-item ol { display: grid; gap: 4px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.help-more { margin: 0; color: var(--muted); font-size: 14px; }
+.help-more a { color: var(--primary-strong); text-decoration: underline; text-underline-offset: 3px; }

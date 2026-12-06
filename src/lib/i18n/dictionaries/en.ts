@@ -1318,6 +1318,7 @@ export const en = {
     },
   },
   nav: {
+    help: "Help",
     surveys: "Surveys",
     feedback: "Feedback",
     platformFeedback: "Feedback",
@@ -3990,6 +3991,141 @@ export const en = {
     title: "Parent permission letter",
     when: "Date and time",
     where: "Place",
+  },
+  help: {
+    allTips: "All tips",
+    askUs: "Tell us",
+    gotIt: "Got it",
+    open: "Open",
+    showTipsAgain: "Show tips again",
+    stillStuck: "Still stuck, or found something that doesn't work?",
+    tipsShown: "Tips are showing",
+    title: "Help",
+    video: "Watch the how-to video",
+    videoHint: "A few minutes on the main things you can do here.",
+    subtitle: {
+      student: "How to use the app as a student",
+      staff: "How to use the app as a teacher or school admin",
+      parent: "How to use the app as a parent",
+    },
+    tips: {
+      dashboard: {
+        student: {
+          title: "Your home page",
+          step1: "Your next activity is at the top. Tap it for the time, place and what to bring.",
+          step2: "“Clubs for you” suggests clubs that match what you like. Join one to get started.",
+          step3: "Surveys from your school show up here when they need your answer.",
+        },
+        staff: {
+          title: "Your home page",
+          step1: "See what needs you today: activities waiting for approval and today's attendance.",
+          step2: "Numbers here are for your whole school and update as students join and check in.",
+          step3: "Use the menu to reach clubs, students, reports and surveys.",
+        },
+      },
+      events: {
+        student: {
+          title: "Finding and joining activities",
+          step1: "Browse activities, or switch to the calendar to see them by month. Tap one to read the details.",
+          step2: "Press “Join” to sign up. If it says “Permission needed”, your parent approves in the app, or you bring back the signed letter.",
+          step3: "At the activity, check in with the QR code so it counts on your portfolio.",
+        },
+        staff: {
+          title: "Running activities",
+          step1: "Create an activity with its time, place and capacity. Tick “Parent permission required” if parents must agree.",
+          step2: "It goes to a school admin for approval, then students can join.",
+          step3: "On the day, open Attendance to check students in, see who has permission, and print permission letters.",
+        },
+      },
+      clubs: {
+        student: {
+          title: "Clubs",
+          step1: "“My clubs” are the ones you're in; “Other clubs” are open to join or apply.",
+          step2: "Some clubs ask a few questions before you join; the leader or teacher replies.",
+          step3: "Have an idea for a new club? Propose it in Club ideas with five founding members.",
+        },
+        staff: {
+          title: "Clubs",
+          step1: "Open a club to see its members, posts and meeting attendance.",
+          step2: "Review join and leave requests from the club's page.",
+          step3: "Approve new club proposals in Approvals and choose the supervising teacher.",
+        },
+      },
+      schedule: {
+        student: {
+          title: "My schedule",
+          step1: "Everything you signed up for, week by week.",
+          step2: "Tap an activity for its details; from there you can add it to your phone's calendar.",
+          step3: "Club meetings you attend appear here too.",
+        },
+      },
+      portfolio: {
+        student: {
+          title: "Your portfolio",
+          step1: "Activities you attend and clubs you're in are added for you automatically.",
+          step2: "Add your own achievements: competitions, certificates, projects, with files or photos.",
+          step3: "Choose what to share; teachers can leave notes on what you share.",
+        },
+      },
+      surveys: {
+        student: {
+          title: "Surveys",
+          step1: "Surveys waiting for your answer are at the top. Most take a few minutes.",
+          step2: "In an anonymous survey your name and class are not saved with your answers.",
+          step3: "You can answer each survey once.",
+        },
+        staff: {
+          title: "Surveys",
+          step1: "Build a survey, choose who answers it (students by grade, staff, or everyone), then press “Save and open”.",
+          step2: "Everyone it asks gets a notification and sees it on their home page.",
+          step3: "Read results as charts, or download every answer as a CSV for Excel.",
+        },
+      },
+      announcements: {
+        student: {
+          title: "Announcements",
+          step1: "News from your school, newest first.",
+          step2: "The newest ones also show on your home page.",
+        },
+        staff: {
+          title: "Announcements",
+          step1: "Post news for the whole school.",
+          step2: "Students see the newest ones on their home page.",
+        },
+      },
+      approvals: {
+        staff: {
+          title: "Approvals",
+          step1: "Activities and club proposals waiting for a decision are listed here.",
+          step2: "Open one to check the details, then approve it or send it back with a reason.",
+          step3: "Approved activities appear for students straight away.",
+        },
+      },
+      students: {
+        staff: {
+          title: "Students",
+          step1: "Add students one by one or from your class list.",
+          step2: "Each student joins with an invite code; see who has joined and who hasn't yet.",
+          step3: "Open a student to see their clubs, activities and portfolio.",
+        },
+      },
+      inviteCodes: {
+        staff: {
+          title: "Invite codes",
+          step1: "Make codes so students, or parents, can create their accounts.",
+          step2: "Share a code in class or print it; each code says who it is for.",
+          step3: "Revoke a code you no longer want used.",
+        },
+      },
+      family: {
+        parent: {
+          title: "Your family page",
+          step1: "Each child linked to you has a card with their clubs and coming activities.",
+          step2: "When an activity needs your permission it shows at the top: approve or decline it there.",
+          step3: "Open “Portfolio” to see what your child has shared.",
+        },
+      },
+    },
   },
   workflow: {
     addStudents: "Add students",

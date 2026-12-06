@@ -9,6 +9,7 @@ import Link from "next/link";
 import { answerPermission } from "./actions";
 import { AddChildForm } from "./add-child-form";
 import { FamilyHeader } from "./family-header";
+import { PageTip } from "@/components/help/page-tip";
 
 // The parent's home: each linked child's clubs, upcoming activities (with
 // whether a permission slip is needed) and recent attendance. Nothing about
@@ -39,6 +40,7 @@ export default async function FamilyPage() {
       <FamilyHeader name={parent.fullName} />
 
       <main className="family-main">
+        <PageTip page="family" />
         {waiting.length ? (
           <section className="cl-card family-waiting" aria-live="polite">
             <h2>{tf("family.permission.waitingTitle", { count: waiting.length })}</h2>

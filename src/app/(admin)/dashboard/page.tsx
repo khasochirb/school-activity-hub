@@ -67,6 +67,7 @@ import { ActionMenu } from "../_components/action-menu";
 import { DashboardCharts } from "./dashboard-charts";
 import type { StudentUpcomingEvent } from "./student-upcoming-events";
 import { AnimatedMetricValue } from "./animated-metric-value";
+import { PageTip } from "@/components/help/page-tip";
 
 type Profile = {
   id: string;
@@ -486,6 +487,7 @@ function StaffDashboard({
             : greetingFor(identity.timeZone, t)
         }
       />
+      <PageTip page="dashboard" />
 
       <section aria-label={t("dashboard.analytics.overview")} className="cl-stats">
         {stats.map((stat) => (
@@ -697,6 +699,7 @@ function StudentDashboard({
             : greetingFor(identity.timeZone, t)
         }
       />
+      <PageTip page="dashboard" />
 
       {surveysWaiting.length ? (
         <Link

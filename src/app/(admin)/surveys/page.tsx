@@ -7,6 +7,7 @@ import { SURVEY_COLUMNS, canCreateSurveys, canManageSurvey, getSurveyActor } fro
 import { surveyAcceptsAnswers, surveyAsks, type SurveyRow } from "@/lib/surveys/survey-form";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHead } from "../_components/clean-ui";
+import { PageTip } from "@/components/help/page-tip";
 
 // Surveys: the ones waiting for this person's answer, the ones they answered,
 // and, for staff, the ones they run.
@@ -76,6 +77,7 @@ export default async function SurveysPage() {
         subtitle={t("surveys.subtitle")}
         title={t("surveys.title")}
       />
+      <PageTip page="surveys" />
 
       <section className="cl-sec">
         <header>

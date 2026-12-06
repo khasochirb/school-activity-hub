@@ -99,6 +99,7 @@ import {
   EventsSearch,
   type EventsActiveFilter,
 } from "./events-filters";
+import { PageTip } from "@/components/help/page-tip";
 
 type Profile = {
   id: string;
@@ -747,6 +748,7 @@ export default async function EventsPage({
         })}
         title={t("events.title")}
       />
+      <PageTip page="events" />
 
       {isPlatformAdmin ? (
         <section className="section-card section-card-padded min-w-0">

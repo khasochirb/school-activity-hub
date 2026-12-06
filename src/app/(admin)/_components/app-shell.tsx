@@ -201,6 +201,7 @@ const mobileNavGroups: Array<{
     items: [
       { href: "/safety", intentPrefetch: false, labelKey: "nav.safety" },
       { href: "/privacy", intentPrefetch: false, labelKey: "nav.privacy" },
+      { href: "/help", intentPrefetch: false, labelKey: "nav.help" },
       { href: "/feedback", intentPrefetch: false, labelKey: "nav.feedback" },
     ],
   },
