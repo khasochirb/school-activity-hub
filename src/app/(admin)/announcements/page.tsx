@@ -32,6 +32,7 @@ import {
 import { archiveAnnouncement } from "./actions";
 import { PageHead, Widget } from "../_components/clean-ui";
 import { CreateAnnouncementForm } from "./create-announcement-form";
+import { PageTip } from "@/components/help/page-tip";
 
 type Profile = {
   id: string;
@@ -165,6 +166,7 @@ export default async function AnnouncementsPage({
         subtitle={tf("announcements.page.subtitle", { count: counts.active })}
         title={t("announcements.title")}
       />
+      <PageTip page="announcements" />
 
       {isStaff ? (
         <CollapsibleFormSection

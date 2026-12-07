@@ -34,6 +34,7 @@ import Link from "next/link";
 import { CategoryLabel, Cover, initialsOf, PageHead } from "../_components/clean-ui";
 import { approveEvent, rejectEvent } from "./actions";
 import { ClubApprovals, countPendingClubRequests } from "./club-approvals";
+import { PageTip } from "@/components/help/page-tip";
 
 type PendingEvent = {
   id: string;
@@ -207,6 +208,7 @@ export default async function ApprovalsPage({
         subtitle={tf("approvals.list.subtitle", { count: pendingQueue.length + pendingClubCount })}
         title={t("approvals.title")}
       />
+      <PageTip page="approvals" />
 
       {clubSchoolId ? (
         <nav aria-label={t("approvals.title")} className="cl-filters">

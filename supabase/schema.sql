@@ -5487,3 +5487,212 @@ create index if not exists attachments_owner_idx
 alter table public.attachments enable row level security;
 revoke all on public.attachments from anon, authenticated;
 
+
+-- Surveys and platform feedback (202612060001).
+create table if not exists public.surveys (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  created_by_profile_id uuid references public.profiles(id) on delete set null,
+  title text not null,
+  description text,
+  audience text not null default 'students',
+  grades integer[],
+  anonymous boolean not null default false,
+  status text not null default 'draft',
+  questions jsonb not null default '[]'::jsonb,
+  opened_at timestamptz,
+  closes_at timestamptz,
+  closed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint surveys_title_length check (length(btrim(title)) between 1 and 160),
+  constraint surveys_description_length check (description is null or length(description) <= 2000),
+  constraint surveys_audience_check check (audience in ('students', 'staff', 'everyone')),
+  constraint surveys_status_check check (status in ('draft', 'open', 'closed')),
+  constraint surveys_questions_array check (jsonb_typeof(questions) = 'array' and jsonb_array_length(questions) <= 30),
+  constraint surveys_grades_range check (grades is null or (cardinality(grades) between 1 and 12 and grades <@ array[1,2,3,4,5,6,7,8,9,10,11,12]))
+);
+
+create index if not exists surveys_school_status_idx
+  on public.surveys (school_id, status, created_at desc);
+
+create table if not exists public.survey_respondents (
+  survey_id uuid not null references public.surveys(id) on delete cascade,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  school_id uuid not null references public.schools(id) on delete cascade,
+  responded_at timestamptz not null default now(),
+  primary key (survey_id, profile_id)
+);
+
+create index if not exists survey_respondents_profile_idx
+  on public.survey_respondents (profile_id);
+
+create table if not exists public.survey_responses (
+  id uuid primary key default gen_random_uuid(),
+  survey_id uuid not null references public.surveys(id) on delete cascade,
+  school_id uuid not null references public.schools(id) on delete cascade,
+  profile_id uuid references public.profiles(id) on delete set null,
+  role text not null,
+  grade_level integer,
+  homeroom text,
+  answers jsonb not null default '[]'::jsonb,
+  submitted_on date not null default current_date,
+  constraint survey_responses_role_check check (role in ('student', 'teacher', 'school_admin')),
+  constraint survey_responses_answers_array check (jsonb_typeof(answers) = 'array')
+);
+
+create index if not exists survey_responses_survey_idx
+  on public.survey_responses (survey_id);
+
+alter table public.surveys enable row level security;
+alter table public.survey_respondents enable row level security;
+alter table public.survey_responses enable row level security;
+revoke all on public.surveys from anon, authenticated;
+revoke all on public.survey_respondents from anon, authenticated;
+revoke all on public.survey_responses from anon, authenticated;
+
+create table if not exists public.platform_feedback (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid references public.schools(id) on delete set null,
+  profile_id uuid references public.profiles(id) on delete set null,
+  role text,
+  kind text not null default 'idea',
+  message text not null,
+  page_path text,
+  status text not null default 'new',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint platform_feedback_kind_check check (kind in ('problem', 'idea', 'question', 'other')),
+  constraint platform_feedback_status_check check (status in ('new', 'seen', 'done')),
+  constraint platform_feedback_message_length check (length(btrim(message)) between 1 and 2000),
+  constraint platform_feedback_path check (page_path is null or (page_path ~ '^/' and length(page_path) <= 300))
+);
+
+create index if not exists platform_feedback_status_idx
+  on public.platform_feedback (status, created_at desc);
+
+alter table public.platform_feedback enable row level security;
+revoke all on public.platform_feedback from anon, authenticated;
+
+-- Official school identity (202611300001). Identity fields are edited by
+-- school admins through the server; partnered_at is set by platform admins.
+-- Signed-in users may update name and province only (column-level grant).
+
+alter table public.schools
+  add column if not exists official_name text,
+  add column if not exists short_name text,
+  add column if not exists motto text,
+  add column if not exists founded_year integer,
+  add column if not exists principal_name text,
+  add column if not exists address text,
+  add column if not exists phone text,
+  add column if not exists email text,
+  add column if not exists website_url text,
+  add column if not exists facebook_url text,
+  add column if not exists brand_color text,
+  add column if not exists logo_path text,
+  add column if not exists hero_path text,
+  add column if not exists partnered_at timestamptz;
+
+alter table public.schools drop constraint if exists schools_identity_lengths;
+alter table public.schools
+  add constraint schools_identity_lengths check (
+    (official_name is null or length(official_name) <= 200)
+    and (short_name is null or length(short_name) <= 60)
+    and (motto is null or length(motto) <= 160)
+    and (principal_name is null or length(principal_name) <= 120)
+    and (address is null or length(address) <= 300)
+    and (phone is null or length(phone) <= 40)
+    and (email is null or length(email) <= 120)
+    and (website_url is null or length(website_url) <= 200)
+    and (facebook_url is null or length(facebook_url) <= 200)
+    and (logo_path is null or length(logo_path) <= 300)
+    and (hero_path is null or length(hero_path) <= 300)
+  );
+
+alter table public.schools drop constraint if exists schools_founded_year_range;
+alter table public.schools
+  add constraint schools_founded_year_range check (founded_year is null or founded_year between 1800 and 2100);
+
+alter table public.schools drop constraint if exists schools_brand_color_format;
+alter table public.schools
+  add constraint schools_brand_color_format check (brand_color is null or brand_color ~ '^#[0-9a-f]{6}$');
+
+alter table public.schools drop constraint if exists schools_links_https;
+alter table public.schools
+  add constraint schools_links_https check (
+    (website_url is null or website_url ~ '^https?://')
+    and (facebook_url is null or facebook_url ~ '^https://')
+  );
+
+revoke insert, update, delete, truncate on public.schools from anon, authenticated;
+grant update (name, province) on public.schools to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Mirrors supabase/migrations/202611270001_add_club_posts_and_meetings.sql
+-- ---------------------------------------------------------------------------
+-- Club life (owner's request, 27 Nov 2026): the club leader can see their
+-- members, post updates to them, and take attendance at weekly meetings.
+--
+-- * club_posts: short updates from the club leader, the supervising teacher
+--   or a school admin ("meeting moved to Thursday"), read by the members.
+-- * club_meetings: one regular club meeting on a date.
+-- * club_meeting_attendance: who was present, absent or excused at it.
+--
+-- Access model: nothing here is readable or writable by clients. The app
+-- reads and writes with the service role after checking the person is a
+-- member of the club (to read posts and their own attendance) or manages it
+-- (leader, supervising teacher, school admin), in their own school.
+
+create table if not exists public.club_posts (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null,
+  school_id uuid not null references public.schools(id) on delete cascade,
+  author_profile_id uuid references public.profiles(id) on delete set null,
+  body text not null,
+  created_at timestamptz not null default now(),
+  constraint club_posts_club_fk foreign key (club_id, school_id)
+    references public.clubs(id, school_id) on delete cascade,
+  constraint club_posts_body_length check (length(btrim(body)) between 1 and 2000)
+);
+
+create index if not exists club_posts_club_idx on public.club_posts (club_id, created_at desc);
+
+create table if not exists public.club_meetings (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null,
+  school_id uuid not null references public.schools(id) on delete cascade,
+  meeting_date date not null,
+  note text,
+  created_by_profile_id uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint club_meetings_club_fk foreign key (club_id, school_id)
+    references public.clubs(id, school_id) on delete cascade,
+  constraint club_meetings_one_per_day unique (club_id, meeting_date),
+  constraint club_meetings_note_length check (note is null or length(note) <= 300)
+);
+
+create table if not exists public.club_meeting_attendance (
+  meeting_id uuid not null references public.club_meetings(id) on delete cascade,
+  school_id uuid not null references public.schools(id) on delete cascade,
+  student_roster_id uuid not null,
+  status text not null,
+  marked_by_profile_id uuid references public.profiles(id) on delete set null,
+  marked_at timestamptz not null default now(),
+  primary key (meeting_id, student_roster_id),
+  constraint club_meeting_attendance_student_fk foreign key (student_roster_id, school_id)
+    references public.student_rosters(id, school_id) on delete cascade,
+  constraint club_meeting_attendance_status_check check (status in ('present', 'absent', 'excused'))
+);
+
+create index if not exists club_meeting_attendance_student_idx
+  on public.club_meeting_attendance (student_roster_id);
+
+alter table public.club_posts enable row level security;
+alter table public.club_meetings enable row level security;
+alter table public.club_meeting_attendance enable row level security;
+revoke all on public.club_posts from anon, authenticated;
+revoke all on public.club_meetings from anon, authenticated;
+revoke all on public.club_meeting_attendance from anon, authenticated;
+

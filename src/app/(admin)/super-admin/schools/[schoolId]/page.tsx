@@ -18,6 +18,7 @@ import {
 } from "../../../_components/page-ui";
 import {
   createPlatformSchoolAdmin,
+  setSchoolOfficialPartner,
   updatePlatformSchool,
   updatePlatformSchoolAdminStatus,
 } from "./actions";
@@ -30,6 +31,7 @@ type School = {
   created_at: string;
   id: string;
   name: string;
+  partnered_at: string | null;
   province: string | null;
   slug: string;
   status: SchoolStatus;
@@ -97,7 +99,7 @@ export default async function SuperAdminSchoolDetailPage({
   ] = await Promise.all([
     admin
       .from("schools")
-      .select("id, name, slug, province, status, created_at, updated_at")
+      .select("id, name, slug, province, status, created_at, updated_at, partnered_at")
       .eq("id", schoolId)
       .maybeSingle<School>(),
     admin
@@ -300,6 +302,30 @@ export default async function SuperAdminSchoolDetailPage({
               </p>
             </div>
             <EditSchoolForm school={school} t={t} />
+          </section>
+
+          <section className="section-card section-card-padded">
+            <div className="section-header">
+              <h2 className="section-title">{t("superAdmin.schoolDetail.official.title")}</h2>
+              <p className="section-description">{t("superAdmin.schoolDetail.official.description")}</p>
+            </div>
+            <form action={setSchoolOfficialPartner} className="flex flex-wrap items-center gap-3">
+              <input name="school_id" type="hidden" value={school.id} />
+              <input name="official" type="hidden" value={school.partnered_at ? "false" : "true"} />
+              {school.partnered_at ? (
+                <p className="text-sm font-semibold">
+                  {t("superAdmin.schoolDetail.official.since")}: {formatDate(school.partnered_at, locale)}
+                </p>
+              ) : null}
+              <PendingSubmitButton
+                className={school.partnered_at ? "btn btn-secondary h-11" : "btn btn-primary h-11"}
+                pendingLabel={t("common.saving")}
+              >
+                {school.partnered_at
+                  ? t("superAdmin.schoolDetail.official.unmark")
+                  : t("superAdmin.schoolDetail.official.mark")}
+              </PendingSubmitButton>
+            </form>
           </section>
 
           <section className="section-card">

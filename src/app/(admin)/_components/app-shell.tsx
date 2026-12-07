@@ -29,6 +29,9 @@ type Profile = {
   fullName?: string | null;
   role: Role;
   schoolName: string | null;
+  // The school's own crest and short name, shown in the top bar.
+  schoolLogoUrl?: string | null;
+  schoolShortName?: string | null;
   timeZone?: string | null;
 } | null;
 
@@ -76,6 +79,7 @@ const mobilePrimaryNav: Record<Role, RoleAwareNavItem[]> = {
     { href: "/schedule", labelKey: "nav.schedule" },
     { href: "/clubs", labelKey: "nav.clubs" },
     { href: "/portfolio", labelKey: "nav.portfolio" },
+    { href: "/surveys", labelKey: "nav.surveys" },
     { href: "/club-requests", labelKey: "nav.clubIdeas" },
     { href: "/announcements", labelKey: "nav.announcements" },
     { href: "/safety", intentPrefetch: false, labelKey: "nav.safety" },
@@ -132,6 +136,11 @@ const mobileNavGroups: Array<{
       {
         href: "/announcements",
         labelKey: "nav.announcements",
+        roles: ["school_admin", "teacher"],
+      },
+      {
+        href: "/surveys",
+        labelKey: "nav.surveys",
         roles: ["school_admin", "teacher"],
       },
       {
@@ -192,6 +201,8 @@ const mobileNavGroups: Array<{
     items: [
       { href: "/safety", intentPrefetch: false, labelKey: "nav.safety" },
       { href: "/privacy", intentPrefetch: false, labelKey: "nav.privacy" },
+      { href: "/help", intentPrefetch: false, labelKey: "nav.help" },
+      { href: "/feedback", intentPrefetch: false, labelKey: "nav.feedback" },
     ],
   },
   {
@@ -228,6 +239,11 @@ const mobileNavGroups: Array<{
       {
         href: "/super-admin/connections",
         labelKey: "nav.platformConnections",
+        platformAdminOnly: true,
+      },
+      {
+        href: "/super-admin/feedback",
+        labelKey: "nav.platformFeedback",
         platformAdminOnly: true,
       },
       {
@@ -290,8 +306,9 @@ export async function AppShell({
             <Brand
               compact
               dashboardLabel={t("nav.dashboard")}
-              name={t("app.name")}
-              subtitle={t("app.subtitle")}
+              logoUrl={profile?.schoolLogoUrl ?? null}
+              name={profile?.schoolShortName ?? t("app.name")}
+              subtitle={profile?.schoolShortName ? t("app.name") : t("app.subtitle")}
             />
             <TopTabs label={t("nav.tabs.label")} tabs={topTabs} />
             <div className="topbar-right">
@@ -342,7 +359,8 @@ export async function AppShell({
               closeLabel={t("common.close")}
               header={
                 <MobileDrawerBrand
-                  appName={t("app.name")}
+                  appName={profile?.schoolShortName ?? t("app.name")}
+                  logoUrl={profile?.schoolLogoUrl ?? null}
                   roleLabel={formattedRole}
                   schoolName={profile?.schoolName ?? null}
                 />
@@ -411,28 +429,37 @@ export async function AppShell({
 function Brand({
   compact = false,
   dashboardLabel,
+  logoUrl = null,
   name,
   subtitle,
 }: {
   compact?: boolean;
   dashboardLabel: string;
+  logoUrl?: string | null;
   name: string;
   subtitle: string;
 }) {
   return (
     <div className="flex min-w-0 max-w-full items-center gap-3">
-      <Link
-        aria-label={`${name} ${dashboardLabel}`}
-        className={
-          compact
-            ? "brand-mark flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl transition"
-            : "brand-mark flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition"
-        }
-        href="/dashboard"
-        prefetch={false}
-      >
-        <BrandGlyph />
-      </Link>
+      {logoUrl ? (
+        <Link aria-label={`${name} ${dashboardLabel}`} className="app-school-crest" href="/dashboard" prefetch={false}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by our own route */}
+          <img alt="" src={logoUrl} />
+        </Link>
+      ) : (
+        <Link
+          aria-label={`${name} ${dashboardLabel}`}
+          className={
+            compact
+              ? "brand-mark flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl transition"
+              : "brand-mark flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition"
+          }
+          href="/dashboard"
+          prefetch={false}
+        >
+          <BrandGlyph />
+        </Link>
+      )}
       <div className="brand-text min-w-0 max-w-full">
         <Link
           className={
@@ -535,18 +562,27 @@ function MobileAccount({
 
 function MobileDrawerBrand({
   appName,
+  logoUrl,
   roleLabel,
   schoolName,
 }: {
   appName: string;
+  logoUrl: string | null;
   roleLabel: string;
   schoolName: string | null;
 }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-        <BrandGlyph />
-      </span>
+      {logoUrl ? (
+        <span className="app-school-crest">
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by our own route */}
+          <img alt="" src={logoUrl} />
+        </span>
+      ) : (
+        <span className="brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+          <BrandGlyph />
+        </span>
+      )}
       <div className="min-w-0">
         <p className="break-words text-sm font-extrabold leading-snug text-slate-950">
           {appName}

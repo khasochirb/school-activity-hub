@@ -52,6 +52,7 @@ import {
   StatusBadge,
 } from "../_components/page-ui";
 import { CreateClubForm } from "./create-club-form";
+import { PageTip } from "@/components/help/page-tip";
 
 type Profile = {
   id: string;
@@ -336,6 +337,7 @@ export default async function ClubsPage({
         }
         title={t("clubs.title")}
       />
+      <PageTip page="clubs" />
 
       {isStaff ? (
         <CollapsibleFormSection

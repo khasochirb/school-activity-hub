@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSiteLabels, loadPublicSite } from "../site-data";
+import { getSiteLabels, loadPublicSite, schoolSiteMetadata } from "../site-data";
 import { SiteFrame, SitePageView } from "../site-view";
 import { VisitBeacon } from "../visit-beacon";
 
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const site = await loadPublicSite(school);
   const page = site?.pages.find((candidate) => candidate.slug === pageSlug);
 
-  return site && page ? { title: `${page.title} · ${site.school.name}` } : {};
+  return site && page ? schoolSiteMetadata(site.school, page.title) : {};
 }
 
 // Public: one published page of a school's site.
@@ -24,10 +24,10 @@ export default async function SchoolSitePage({ params }: Params) {
     notFound();
   }
 
-  const { labels } = await getSiteLabels();
+  const { labels } = await getSiteLabels(site.school);
 
   return (
-    <SiteFrame labels={labels} schoolName={site.school.name} schoolSlug={site.school.slug} tree={site.tree}>
+    <SiteFrame labels={labels} school={site.school} tree={site.tree}>
       <VisitBeacon page={page.slug} school={site.school.slug} />
       <SitePageView
         childPages={site.pages

@@ -13,6 +13,7 @@ import {
 import { EmptyState, HeaderActionLink } from "../_components/page-ui";
 import { PortfolioGrid, type PortfolioGridLabels } from "./portfolio-grid";
 import { PortfolioRecords } from "./portfolio-records";
+import { PageTip } from "@/components/help/page-tip";
 
 // The "teachers' view" and "classmates' view" previews were removed on
 // 23 Nov 2026 (meeting notes §5): the student sees their own portfolio only.
@@ -80,6 +81,7 @@ export default async function PortfolioPage() {
 
   return (
     <div className="page-stack">
+      <PageTip page="portfolio" />
       <section className="portfolio-profile">
         <span aria-hidden="true" className="portfolio-avatar">
           {student.initials}

@@ -261,6 +261,26 @@ export default async function EventAttendancePage({
                 {event.permission_note}
               </p>
             ) : null}
+            {event.permission_required ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                  className="btn btn-secondary h-10"
+                  href={`/print/permission/${event.id}`}
+                  rel="noopener"
+                  target="_blank"
+                >
+                  {t("permissionLetter.printMissing")}
+                </a>
+                <a
+                  className="btn btn-quiet h-10"
+                  href={`/print/permission/${event.id}?blank=1`}
+                  rel="noopener"
+                  target="_blank"
+                >
+                  {t("permissionLetter.printBlank")}
+                </a>
+              </div>
+            ) : null}
           </div>
           <Link
             className="btn btn-secondary h-10"

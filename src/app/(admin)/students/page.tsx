@@ -38,6 +38,7 @@ import { PageHead, Widget } from "../_components/clean-ui";
 import { markStudentActive, markStudentInactive } from "./actions";
 import { CreateStudentForm } from "./create-student-form";
 import { ImportStudentsForm } from "./import-students-form";
+import { PageTip } from "@/components/help/page-tip";
 
 type StaffProfile = {
   school_id: string;
@@ -182,6 +183,7 @@ export default async function StudentsPage({
         subtitle={tf("students.list.subtitle", { count: summary.active })}
         title={t("students.title")}
       />
+      <PageTip page="students" />
 
       <CollapsibleFormSection
         description={t("students.addSection.description")}

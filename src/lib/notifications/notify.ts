@@ -20,6 +20,8 @@ export const NOTIFICATION_KINDS = [
   "leave_requested",
   "leave_approved",
   "leave_rejected",
+  "survey_opened",
+  "club_post",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

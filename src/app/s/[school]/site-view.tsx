@@ -1,47 +1,105 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { BrandGlyph } from "@/components/brand-mark";
+import type { CSSProperties, ReactNode } from "react";
 import { getActivityCategoryTone } from "@/lib/activity-category-styles";
 import { bodyParagraphs, type SitePage, type SitePageNode } from "@/lib/site/page-tree";
-import type { PublicActivity, PublicClub } from "@/lib/site/school-site";
+import type { PublicActivity, PublicClub, PublicSchool } from "@/lib/site/school-site";
 import { siteCoverUrl } from "@/lib/site/site-cover";
+import { brandPalette, identityImageUrl, schoolDisplayName, schoolInitials } from "@/lib/site/school-identity";
 
 export type SiteLabels = {
+  about: string;
+  address: string;
   appName: string;
   clubs: string;
+  contact: string;
+  email: string;
+  facebook: string;
+  founded: string | null;
   home: string;
   noPages: string;
+  official: string;
+  phone: string;
+  poweredBy: string;
+  principal: string;
   signIn: string;
   upcoming: string;
+  website: string;
 };
 
 export type ActivityWhen = { day: string; month: string; time: string };
 
+// The school's colour as CSS variables on the whole site.
+export function siteBrandStyle(school: PublicSchool) {
+  const palette = brandPalette(school.brand_color);
+
+  return { "--sb": palette.base, "--sb-dark": palette.dark, "--sb-ink": palette.ink } as CSSProperties;
+}
+
+// The crest: the school's own logo, or its initials on its colour.
+export function SchoolCrest({ className = "", school }: { className?: string; school: PublicSchool }) {
+  const logo = identityImageUrl(school.slug, "logo", school.logo_path);
+
+  return (
+    <span aria-hidden="true" className={`site-crest ${className}`} data-logo={logo ? "true" : undefined}>
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- served by our own route
+        <img alt="" src={logo} />
+      ) : (
+        schoolInitials(schoolDisplayName(school))
+      )}
+    </span>
+  );
+}
+
+export function OfficialBadge({ label }: { label: string }) {
+  return (
+    <span className="site-official">
+      <svg aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24">
+        <path d="M12 2.5 14.6 5l3.5-.4.6 3.5 3 1.9-1.5 3.2 1.5 3.2-3 1.9-.6 3.5-3.5-.4L12 23.9 9.4 21.4l-3.5.4-.6-3.5-3-1.9 1.5-3.2-1.5-3.2 3-1.9.6-3.5 3.5.4z" />
+        <path d="m8.5 12.5 2.4 2.4 4.8-5" />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
 // The public school site. These components only draw what they are given, so
 // they hold no queries: the route files load published content and pass it in.
-// Layout: a utility bar and a main menu, the page, then a footer that lists
-// every section, like a school or university site.
+// Layout: a utility bar and a main menu, the page, then a footer with the
+// school's contact details and every section, like an official school site.
 export function SiteFrame({
   children,
   labels,
-  schoolName,
-  schoolSlug,
+  school,
   tree,
 }: {
   children: ReactNode;
   labels: SiteLabels;
-  schoolName: string;
-  schoolSlug: string;
+  school: PublicSchool;
   tree: SitePageNode[];
 }) {
-  const base = `/s/${schoolSlug}`;
+  const base = `/s/${school.slug}`;
+  const name = schoolDisplayName(school);
+  type ContactItem = { external?: boolean; href?: string; label: string; value: string };
+  const contact = ([
+    school.address ? { label: labels.address, value: school.address } : null,
+    school.phone ? { href: `tel:${school.phone.replace(/[^\d+]/g, "")}`, label: labels.phone, value: school.phone } : null,
+    school.email ? { href: `mailto:${school.email}`, label: labels.email, value: school.email } : null,
+    school.website_url ? { external: true, href: school.website_url, label: labels.website, value: hostOf(school.website_url) } : null,
+    school.facebook_url ? { external: true, href: school.facebook_url, label: labels.facebook, value: "Facebook" } : null,
+    school.principal_name ? { label: labels.principal, value: school.principal_name } : null,
+  ] as Array<ContactItem | null>).filter((item): item is ContactItem => Boolean(item));
 
   return (
-    <div className="site-shell">
+    <div className="site-shell" style={siteBrandStyle(school)}>
       <div className="site-utility">
         <div className="site-utility-inner">
-          <span className="min-w-0 truncate">{labels.appName}</span>
-          <Link href="/login" prefetch={false}>
+          <span className="site-utility-info">
+            {school.partnered_at ? <OfficialBadge label={labels.official} /> : null}
+            {school.phone ? <span className="site-utility-hide">{school.phone}</span> : null}
+            {school.email ? <span className="site-utility-hide">{school.email}</span> : null}
+          </span>
+          <Link href={`/login?school=${school.slug}`} prefetch={false}>
             {labels.signIn} →
           </Link>
         </div>
@@ -49,12 +107,13 @@ export function SiteFrame({
       <header className="site-header">
         <div className="site-header-inner">
           <Link className="site-brand" href={base} prefetch={false}>
-            <span aria-hidden="true" className="brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-              <BrandGlyph />
+            <SchoolCrest school={school} />
+            <span className="min-w-0">
+              <span className="site-brand-name">{name}</span>
+              {school.motto ? <span className="site-brand-motto">{school.motto}</span> : null}
             </span>
-            <span className="site-brand-name">{schoolName}</span>
           </Link>
-          <nav aria-label={schoolName} className="site-nav">
+          <nav aria-label={name} className="site-nav">
             <Link className="site-nav-link" href={base} prefetch={false}>
               {labels.home}
             </Link>
@@ -90,59 +149,103 @@ export function SiteFrame({
 
       <footer className="site-footer">
         <div className="site-footer-inner">
-          <div className="site-footer-brand">
-            <span aria-hidden="true" className="brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-              <BrandGlyph />
-            </span>
-            <span>{schoolName}</span>
-          </div>
-          <div className="site-footer-cols">
-            {tree.map((page) => (
-              <div key={page.id}>
-                <Link className="site-footer-head" href={`${base}/${page.slug}`} prefetch={false}>
-                  {page.title}
-                </Link>
-                {page.children.map((child) => (
-                  <Link href={`${base}/${child.slug}`} key={child.id} prefetch={false}>
-                    {child.title}
-                  </Link>
-                ))}
+          <div className="site-footer-top">
+            <div className="site-footer-brand">
+              <SchoolCrest className="site-crest-lg" school={school} />
+              <div className="min-w-0">
+                <p className="site-footer-name">{name}</p>
+                {school.motto ? <p className="site-footer-motto">{school.motto}</p> : null}
+                {labels.founded ? <p className="site-footer-motto">{labels.founded}</p> : null}
+                {school.partnered_at ? <OfficialBadge label={labels.official} /> : null}
               </div>
-            ))}
+            </div>
+            {contact.length ? (
+              <dl className="site-footer-contact" aria-label={labels.contact}>
+                {contact.map((item) => (
+                  <div key={item.label}>
+                    <dt>{item.label}</dt>
+                    <dd>
+                      {item.href ? (
+                        <a href={item.href} rel={item.external ? "noopener noreferrer" : undefined} target={item.external ? "_blank" : undefined}>
+                          {item.value}
+                        </a>
+                      ) : (
+                        item.value
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
           </div>
+          {tree.length ? (
+            <div className="site-footer-cols">
+              {tree.map((page) => (
+                <div key={page.id}>
+                  <Link className="site-footer-head" href={`${base}/${page.slug}`} prefetch={false}>
+                    {page.title}
+                  </Link>
+                  {page.children.map((child) => (
+                    <Link href={`${base}/${child.slug}`} key={child.id} prefetch={false}>
+                      {child.title}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
-        <div className="site-footer-base">{labels.appName}</div>
+        <div className="site-footer-base">
+          © {new Date().getFullYear()} {name} · {labels.poweredBy}
+        </div>
       </footer>
     </div>
   );
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
 
 export function SiteHome({
   activities,
   clubs,
   labels,
-  schoolName,
-  schoolSlug,
+  school,
   tree,
   when,
 }: {
   activities: PublicActivity[];
   clubs: PublicClub[];
   labels: SiteLabels;
-  schoolName: string;
-  schoolSlug: string;
+  school: PublicSchool;
   tree: SitePageNode[];
   when: (activity: PublicActivity) => ActivityWhen;
 }) {
+  const schoolSlug = school.slug;
   const base = `/s/${schoolSlug}`;
+  const hero = identityImageUrl(school.slug, "hero", school.hero_path);
   const next = activities[0];
   const nextWhen = next ? when(next) : null;
 
   return (
     <>
-      <section className="site-hero">
+      <section className="site-hero" data-photo={hero ? "true" : undefined}>
+        {hero ? (
+          // eslint-disable-next-line @next/next/no-img-element -- served by our own route
+          <img alt="" className="site-hero-photo" fetchPriority="high" src={hero} />
+        ) : null}
         <div className="site-hero-text">
-          <h1>{schoolName}</h1>
+          {school.partnered_at ? <OfficialBadge label={labels.official} /> : null}
+          <h1>{schoolDisplayName(school)}</h1>
+          {school.motto ? <p className="site-hero-motto">{school.motto}</p> : null}
+          {labels.founded || school.province ? (
+            <p className="site-hero-meta">{[labels.founded, school.province].filter(Boolean).join(" · ")}</p>
+          ) : null}
         </div>
         {next && nextWhen ? (
           <div className="site-hero-next">
@@ -261,7 +364,7 @@ export function SitePageView({
       <section
         className="site-pagehead"
         data-cover={cover ? "true" : undefined}
-        style={cover ? { backgroundImage: `linear-gradient(135deg, rgba(15, 26, 77, 0.88), rgba(23, 44, 158, 0.55)), url("${cover}")` } : undefined}
+        style={cover ? { backgroundImage: `linear-gradient(135deg, color-mix(in srgb, var(--sb-dark) 90%, transparent), color-mix(in srgb, var(--sb) 55%, transparent)), url("${cover}")` } : undefined}
       >
         {parent ? (
           <Link className="site-crumb" href={`${base}/${parent.slug}`} prefetch={false}>
