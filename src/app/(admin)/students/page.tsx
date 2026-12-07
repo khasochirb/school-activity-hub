@@ -338,6 +338,7 @@ export default async function StudentsPage({
                     <span className="cl-tag" data-tone="warn">{t("students.list.notJoined")}</span>
                   )}
                   <InactiveForm
+                    canReactivate={profile.role === "school_admin"}
                     labels={{
                       alreadyInactive: "",
                       markInactive: t("students.actions.markInactive"),
@@ -468,9 +469,11 @@ export default async function StudentsPage({
 }
 
 function InactiveForm({
+  canReactivate,
   labels,
   student,
 }: {
+  canReactivate: boolean;
   labels: {
     alreadyInactive: string;
     markInactive: string;
@@ -480,6 +483,10 @@ function InactiveForm({
   student: Student;
 }) {
   if (student.status !== "active") {
+    if (student.status !== "inactive" || !canReactivate) {
+      return null;
+    }
+
     return (
       <form action={markStudentActive}>
         <input name="student_id" type="hidden" value={student.id} />
