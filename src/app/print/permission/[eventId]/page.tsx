@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
+import { actorRunsEventId, getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
 import { isUuid } from "@/lib/clubs/club-profile";
 import { formatDate, formatDateTime, formatTime } from "@/lib/i18n/date-format";
 import { formatTranslation, getDictionary, translate } from "@/lib/i18n/dictionary";
@@ -48,6 +48,7 @@ export default async function PermissionLettersPage({
   const query = await searchParams;
 
   if (!isUuid(eventId)) redirect("/events");
+  if (!(await actorRunsEventId(actor, eventId))) redirect(`/events/${eventId}`);
 
   const admin = createAdminClient();
   let eventQuery = admin

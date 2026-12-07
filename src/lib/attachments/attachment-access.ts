@@ -2,6 +2,7 @@ import "server-only";
 
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { teacherRunsEvent, type EventOwnership } from "@/lib/auth/teacher-scope";
 import type { AttachmentOwnerType } from "./attachments";
 
 export type AttachmentAccess = {
@@ -40,6 +41,9 @@ export async function getAttachmentAccess(
   if (!actor || !["school_admin", "teacher", "student"].includes(actor.role)) return null;
 
   const staff = actor.role === "school_admin" || actor.role === "teacher";
+  // School admins manage every club's and activity's files; a teacher only
+  // those of the clubs they supervise and the activities they run.
+  const schoolAdmin = actor.role === "school_admin";
   const result = (canView: boolean, canManage: boolean): AttachmentAccess => ({
     actorId: actor.id,
     canManage,
@@ -61,22 +65,28 @@ export async function getAttachmentAccess(
 
     return result(
       club.status === "active" || staff || Boolean(membership),
-      staff || isLeader || club.advisor_profile_id === actor.id,
+      schoolAdmin || isLeader || club.advisor_profile_id === actor.id,
     );
   }
 
   if (ownerType === "event") {
     const { data: event } = await admin
       .from("events")
-      .select("id, school_id, status, created_by_profile_id")
+      .select("id, school_id, status, club_id, created_by_profile_id, responsible_staff_id")
       .eq("id", ownerId)
-      .maybeSingle<{ created_by_profile_id: string | null; id: string; school_id: string; status: string }>();
+      .maybeSingle<
+        EventOwnership & { id: string; school_id: string; status: string }
+      >();
 
     if (!event || event.school_id !== actor.school_id) return null;
 
     const isCreator = event.created_by_profile_id === actor.id;
+    const runs =
+      schoolAdmin ||
+      isCreator ||
+      (actor.role === "teacher" && teacherRunsEvent(actor.id, event, await advisedClubIds(admin, actor.id)));
 
-    return result(["approved", "completed"].includes(event.status) || staff || isCreator, staff || isCreator);
+    return result(["approved", "completed"].includes(event.status) || runs, runs);
   }
 
   const { data: announcement } = await admin
@@ -88,6 +98,16 @@ export async function getAttachmentAccess(
   if (!announcement || announcement.school_id !== actor.school_id) return null;
 
   return result(announcement.status === "active" || staff, staff);
+}
+
+async function advisedClubIds(admin: ReturnType<typeof createAdminClient>, profileId: string) {
+  const { data } = await admin
+    .from("clubs")
+    .select("id")
+    .eq("advisor_profile_id", profileId)
+    .returns<Array<{ id: string }>>();
+
+  return new Set((data ?? []).map((row) => row.id));
 }
 
 async function myMembership(admin: ReturnType<typeof createAdminClient>, actor: Actor, clubId: string) {

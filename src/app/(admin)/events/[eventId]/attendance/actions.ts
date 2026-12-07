@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
+import { actorRunsEventId, getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
 import { createPlatformAuditLog } from "@/lib/audit/platform-audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +30,7 @@ export async function updateAttendeePermissionStatus(formData: FormData) {
     formData.get("permission_status"),
   );
 
-  if (!attendeeId || !eventId || !permissionStatus) {
+  if (!attendeeId || !eventId || !permissionStatus || !(await actorRunsEventId(actor, eventId))) {
     return;
   }
 
@@ -96,7 +96,7 @@ export async function markAttendeePresent(formData: FormData) {
   const attendeeId = String(formData.get("attendee_id") ?? "").trim();
   const eventId = String(formData.get("event_id") ?? "").trim();
 
-  if (!attendeeId || !eventId) {
+  if (!attendeeId || !eventId || !(await actorRunsEventId(actor, eventId))) {
     return;
   }
 
@@ -191,7 +191,7 @@ export async function undoMarkAttendeePresent(formData: FormData) {
   const attendeeId = String(formData.get("attendee_id") ?? "").trim();
   const eventId = String(formData.get("event_id") ?? "").trim();
 
-  if (!attendeeId || !eventId) {
+  if (!attendeeId || !eventId || !(await actorRunsEventId(actor, eventId))) {
     return;
   }
 

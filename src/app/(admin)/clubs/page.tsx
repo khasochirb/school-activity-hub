@@ -66,6 +66,7 @@ type Club = {
   description: string | null;
   category: string | null;
   join_mode?: string;
+  advisor_profile_id?: string | null;
   status: string;
 };
 
@@ -145,6 +146,9 @@ export default async function ClubsPage({
   }
 
   const isStaff = profile.role === "school_admin" || profile.role === "teacher";
+  // School admins run every club; a teacher only the clubs they supervise.
+  const isAdmin = profile.role === "school_admin";
+  const runsClub = (club: Club) => isAdmin || club.advisor_profile_id === profile.id;
   const selectedStatus =
     isStaff ? parseClubStatus(getSearchParam(params.status)) || "active" : "active";
 
@@ -181,7 +185,7 @@ export default async function ClubsPage({
 
   let clubsQuery = supabase
     .from("clubs")
-    .select("id, name, description, category, status, join_mode")
+    .select("id, name, description, category, status, join_mode, advisor_profile_id")
     .eq("school_id", profile.school_id);
 
   if (selectedStatus !== "all") {
@@ -324,9 +328,11 @@ export default async function ClubsPage({
               >
                 {t("clubs.print.action")}
               </Link>
-              <FormSectionToggleButton targetId="create-club">
-                {t("clubs.actions.create")}
-              </FormSectionToggleButton>
+              {isAdmin ? (
+                <FormSectionToggleButton targetId="create-club">
+                  {t("clubs.actions.create")}
+                </FormSectionToggleButton>
+              ) : null}
             </>
           ) : undefined
         }
@@ -339,7 +345,7 @@ export default async function ClubsPage({
       />
       <PageTip page="clubs" />
 
-      {isStaff ? (
+      {isAdmin ? (
         <CollapsibleFormSection
           description={t("clubs.create.description")}
           hideLabel={t("common.hideForm")}
@@ -594,14 +600,14 @@ export default async function ClubsPage({
                       <ActionMenu
                         items={[
                           { href: `/clubs/${club.id}`, label: t("clubs.list.open") },
-                          ...(isStaff
+                          ...(runsClub(club)
                             ? [{ href: `/clubs/${club.id}/edit`, label: t("clubs.profile.actions.edit") }]
                             : []),
                         ]}
                         label={t("common.moreActions")}
                       />
                     </div>
-                    {isStaff ? (
+                    {runsClub(club) ? (
                       <DetailsDisclosure label={t("clubs.members.title")}>
                       {clubMemberships.length ? (
                         <ul className="mt-2 flex flex-col gap-2">
@@ -683,7 +689,7 @@ export default async function ClubsPage({
           <div className="p-4">
             <EmptyState
               action={
-                isStaff ? (
+                isAdmin ? (
                   <FormSectionToggleButton targetId="create-club">
                     {t("clubs.actions.create")}
                   </FormSectionToggleButton>

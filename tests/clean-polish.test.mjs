@@ -42,7 +42,8 @@ test("club cards no longer carry the archive button; the edit page does, for sta
   assert.doesNotMatch(clubs, /action=\{archiveClub\}/);
   const edit = read("src/app/(admin)/clubs/[clubId]/edit/page.tsx");
   assert.match(edit, /action=\{archiveClub\}/);
-  assert.match(edit, /actor\.profile\?\.role === "school_admin" \|\| actor\.profile\?\.role === "teacher"/);
+  // Archiving a club is school-admin work; supervising teachers edit only.
+  assert.match(edit, /actor\.profile\?\.role === "school_admin" &&/);
 });
 
 test("the demo seed touches only the demo school and can be removed exactly", () => {

@@ -121,7 +121,7 @@ export async function getReportAccessContext(
 
   if (
     !actor.profile ||
-    !["school_admin", "teacher"].includes(actor.profile.role)
+    actor.profile.role !== "school_admin"
   ) {
     return null;
   }

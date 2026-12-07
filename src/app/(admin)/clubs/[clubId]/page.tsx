@@ -136,11 +136,12 @@ export default async function ClubProfilePage({
   ]);
   const activeMembership = membership?.status === "active" ? membership : null;
   const isLeader = activeMembership?.role === "leader";
+  // A school admin, or the teacher who supervises this club.
   const isOwnSchoolStaff = Boolean(
     actor.profile &&
       actor.profile.school_id === club.school_id &&
       (actor.profile.role === "school_admin" ||
-        actor.profile.role === "teacher"),
+        (actor.profile.role === "teacher" && club.advisor_profile_id === actor.profile.id)),
   );
 
   if (

@@ -51,7 +51,7 @@ const staffAttendanceHref =
 const primaryIntentHrefs: Record<Role, ReadonlySet<string>> = {
   school_admin: new Set(["/events", "/students", "/approvals"]),
   student: new Set(["/events", "/clubs"]),
-  teacher: new Set(["/events", "/approvals"]),
+  teacher: new Set(["/events", "/clubs"]),
 };
 
 const platformPrimaryIntentHrefs = new Set(["/super-admin/schools"]);
@@ -86,7 +86,6 @@ const mobilePrimaryNav: Record<Role, RoleAwareNavItem[]> = {
   ],
   teacher: [
     { href: "/dashboard", labelKey: "nav.dashboard" },
-    { href: "/approvals", labelKey: "nav.approvals" },
     { href: "/events", labelKey: "nav.activities", match: "events" },
     {
       href: "/events?view=month",
@@ -100,7 +99,8 @@ const mobilePrimaryNav: Record<Role, RoleAwareNavItem[]> = {
       labelKey: "nav.attendance",
       match: "attendance",
     },
-    { href: "/reports", labelKey: "nav.reports" },
+    { href: "/surveys", labelKey: "nav.surveys" },
+    { href: "/announcements", labelKey: "nav.announcements" },
   ],
   school_admin: [
     { href: "/dashboard", labelKey: "nav.dashboard" },
@@ -131,7 +131,7 @@ const mobileNavGroups: Array<{
       {
         href: "/club-requests",
         labelKey: "nav.clubRequests",
-        roles: ["school_admin", "teacher"],
+        roles: ["school_admin"],
       },
       {
         href: "/announcements",
@@ -146,7 +146,7 @@ const mobileNavGroups: Array<{
       {
         href: "/site",
         labelKey: "site.title",
-        roles: ["school_admin", "teacher"],
+        roles: ["school_admin"],
       },
     ],
   },
@@ -157,13 +157,13 @@ const mobileNavGroups: Array<{
       {
         href: "/students",
         labelKey: "nav.students",
-        roles: ["school_admin", "teacher"],
+        roles: ["school_admin"],
       },
       { href: "/staff", labelKey: "nav.staff", roles: ["school_admin"] },
       {
         href: "/invite-codes",
         labelKey: "nav.inviteCodes",
-        roles: ["school_admin", "teacher"],
+        roles: ["school_admin"],
       },
     ],
   },
@@ -174,7 +174,7 @@ const mobileNavGroups: Array<{
       {
         href: "/approvals",
         labelKey: "nav.approvals",
-        roles: ["school_admin", "teacher"],
+        roles: ["school_admin"],
       },
       {
         href: staffAttendanceHref,
@@ -185,7 +185,7 @@ const mobileNavGroups: Array<{
       {
         href: "/reports",
         labelKey: "nav.reports",
-        roles: ["school_admin", "teacher"],
+        roles: ["school_admin"],
       },
       {
         href: "/safety/reports",
@@ -328,7 +328,7 @@ export async function AppShell({
                         { href: "/clubs", label: t("nav.search.inClubs") },
                       ]
                     : []),
-                  ...(profile && profile.role !== "student"
+                  ...(profile && profile.role === "school_admin"
                     ? [{ href: "/students", label: t("nav.search.inStudents") }]
                     : []),
                 ]}
@@ -416,9 +416,11 @@ export async function AppShell({
             { href: "/dashboard", label: t("nav.tabs.home") },
             { href: "/events", label: t("nav.tabs.activities") },
             { href: "/clubs", label: t("nav.tabs.clubs") },
-            profile.role === "student"
-              ? { href: "/portfolio", label: t("nav.tabs.portfolio") }
-              : { href: "/students", label: t("nav.students") },
+            ...(profile.role === "student"
+              ? [{ href: "/portfolio" as const, label: t("nav.tabs.portfolio") }]
+              : profile.role === "school_admin"
+                ? [{ href: "/students" as const, label: t("nav.students") }]
+                : []),
           ]}
         />
       ) : null}
@@ -721,6 +723,16 @@ function getTopTabs(
       { href: "/events", icon: "events", label: t("nav.tabs.activities") },
       { href: "/clubs", icon: "clubs", label: t("nav.tabs.clubs") },
       { href: "/portfolio", icon: "portfolio", label: t("nav.tabs.portfolio") },
+    ];
+  }
+
+  // Teachers: their own clubs and activities; approvals and the student
+  // list are for school admins.
+  if (role === "teacher") {
+    return [
+      { exact: true, href: "/dashboard", icon: "home", label: t("nav.tabs.home") },
+      { href: "/events", icon: "events", label: t("nav.tabs.activities") },
+      { href: "/clubs", icon: "clubs", label: t("nav.tabs.clubs") },
     ];
   }
 
