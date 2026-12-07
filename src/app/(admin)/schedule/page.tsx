@@ -25,6 +25,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { PageHead } from "../_components/clean-ui";
 import { EmptyState } from "../_components/page-ui";
+import { PageTip } from "@/components/help/page-tip";
 
 const WEEK_EVENT_LIMIT = 200;
 
@@ -144,6 +145,7 @@ export default async function SchedulePage({
   return (
     <div className="cl-page">
       <PageHead subtitle={t("schedule.subtitle")} title={t("schedule.title")} />
+      <PageTip page="schedule" />
 
       <nav aria-label={t("schedule.title")} className="schedule-weeknav">
         <Link className="cl-chip" href={weekHref(offsetScheduleWeek(monday, -1))} prefetch={false}>

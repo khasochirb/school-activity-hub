@@ -8,6 +8,15 @@ import {
 import { getCurrentLocale } from "@/lib/i18n/get-locale";
 import { createClient } from "@/lib/supabase/server";
 import { PageHead, Section, Widget } from "../_components/clean-ui";
+import { formatDate } from "@/lib/i18n/date-format";
+import {
+  SCHOOL_IDENTITY_COLUMNS,
+  identityImageUrl,
+  schoolDisplayName,
+  schoolInitials,
+  type SchoolIdentity,
+} from "@/lib/site/school-identity";
+import { IdentityImageUploader, SchoolIdentityForm, type IdentityImageLabels } from "./identity-form";
 import { SchoolSettingsForm } from "./settings-form";
 
 type AdminProfile = {
@@ -16,7 +25,7 @@ type AdminProfile = {
   role: "school_admin" | "teacher" | "student";
 };
 
-type School = {
+type School = SchoolIdentity & {
   id: string;
   name: string;
   slug: string;
@@ -30,6 +39,32 @@ export default async function SettingsPage() {
   const t = (key: string) => translate(dictionary, key);
   const tf = (key: string, values: Record<string, string | number>) =>
     formatTranslation(dictionary, key, values);
+  const media = (key: string) => t(`clubs.profile.media.${key}`);
+  const imageLabels = (kind: "hero" | "logo"): IdentityImageLabels => ({
+    description: t(`settings.identity.${kind}.description`),
+    errors: {
+      animated: media("errors.animated"),
+      dimensions: media("errors.dimensions"),
+      editDenied: t("settings.identity.errors.notAllowed"),
+      invalidImage: media("errors.invalidImage"),
+      invalidType: media("errors.invalidType"),
+      mimeMismatch: media("errors.mimeMismatch"),
+      removeFailed: media("errors.removeFailed"),
+      saveFailed: media("errors.saveFailed"),
+      tooLarge: media("errors.tooLarge"),
+      uploadFailed: media("errors.uploadFailed"),
+    },
+    noImage: t("settings.identity.image.noImage"),
+    remove: media("actions.remove"),
+    removed: t("settings.identity.image.removed"),
+    removing: media("actions.removing"),
+    replace: media("actions.replace"),
+    requirements: t(`settings.identity.${kind}.requirements`),
+    title: t(`settings.identity.${kind}.title`),
+    upload: media("actions.upload"),
+    uploaded: t("settings.identity.image.uploaded"),
+    uploading: media("actions.uploading"),
+  });
   const supabase = await createClient();
   const user = await getCurrentUser();
 
@@ -49,7 +84,7 @@ export default async function SettingsPage() {
 
   const { data: school, error: schoolError } = await supabase
     .from("schools")
-    .select("id, name, slug, province, status")
+    .select(`id, name, slug, province, status, ${SCHOOL_IDENTITY_COLUMNS}`)
     .eq("id", profile.school_id)
     .maybeSingle<School>();
 
@@ -71,16 +106,16 @@ export default async function SettingsPage() {
         <section className="cl-schoolhero">
           <div aria-hidden="true" className="cl-pfbanner" />
           <div className="cl-pfhead">
-            <span aria-hidden="true" className="cl-schoolav">
-              {school.name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((word) => word[0])
-                .join("")
-                .toUpperCase()}
+            <span aria-hidden="true" className="cl-schoolav" data-logo={school.logo_path ? "true" : undefined}>
+              {school.logo_path ? (
+                // eslint-disable-next-line @next/next/no-img-element -- served by our own route
+                <img alt="" src={identityImageUrl(school.slug, "logo", school.logo_path) ?? ""} />
+              ) : (
+                schoolInitials(schoolDisplayName(school))
+              )}
             </span>
             <div className="min-w-0 pt-14">
-              <h1>{school.name}</h1>
+              <h1>{schoolDisplayName(school)}</h1>
               <p className="flex flex-wrap items-center gap-2">
                 {[school.province, school.slug].filter(Boolean).join(" · ")}
                 <span className="cl-tag" data-tone={school.status === "active" ? "ok" : "warn"}>
@@ -121,6 +156,69 @@ export default async function SettingsPage() {
       {school ? (
         <div className="cl-split">
           <div className="cl-main">
+            <Section title={t("settings.identity.title")}>
+              <div className="cl-card cl-panel identity-panel">
+                <p className="text-[13.5px] text-[var(--muted)]">{t("settings.identity.description")}</p>
+                <p className="identity-status" data-official={school.partnered_at ? "true" : undefined}>
+                  {school.partnered_at
+                    ? tf("settings.identity.officialSince", { date: formatDate(school.partnered_at, locale) })
+                    : t("settings.identity.notOfficial")}
+                </p>
+                <div className="identity-links">
+                  <a className="btn btn-secondary min-h-10" href={`/s/${school.slug}`} rel="noreferrer" target="_blank">
+                    {t("settings.identity.viewSite")} ↗
+                  </a>
+                  <a className="btn btn-secondary min-h-10" href={`/login?school=${school.slug}`} rel="noreferrer" target="_blank">
+                    {t("settings.identity.signInLink")} ↗
+                  </a>
+                </div>
+                <div className="identity-images">
+                  <IdentityImageUploader
+                    imageUrl={identityImageUrl(school.slug, "logo", school.logo_path)}
+                    kind="logo"
+                    labels={imageLabels("logo")}
+                  />
+                  <IdentityImageUploader
+                    imageUrl={identityImageUrl(school.slug, "hero", school.hero_path)}
+                    kind="hero"
+                    labels={imageLabels("hero")}
+                  />
+                </div>
+                <SchoolIdentityForm
+                  identity={school}
+                  labels={{
+                    fields: Object.fromEntries(
+                      [
+                        "address",
+                        "brand_color",
+                        "email",
+                        "facebook_url",
+                        "founded_year",
+                        "motto",
+                        "official_name",
+                        "phone",
+                        "principal_name",
+                        "short_name",
+                        "website_url",
+                      ].map((key) => [key, t(`settings.identity.fields.${key}`)]),
+                    ) as Parameters<typeof SchoolIdentityForm>[0]["labels"]["fields"],
+                    groups: {
+                      contact: t("settings.identity.groups.contact"),
+                      look: t("settings.identity.groups.look"),
+                      name: t("settings.identity.groups.name"),
+                    },
+                    hints: {
+                      brand_color: t("settings.identity.hints.brand_color"),
+                      official_name: t("settings.identity.hints.official_name"),
+                      short_name: t("settings.identity.hints.short_name"),
+                    },
+                    save: t("settings.identity.save"),
+                    saving: t("common.saving"),
+                  }}
+                  schoolName={school.name}
+                />
+              </div>
+            </Section>
             <Section title={t("settings.update.title")}>
               <div className="cl-card cl-panel">
                 <p className="text-[13.5px] text-[var(--muted)]">{t("settings.update.description")}</p>

@@ -3,7 +3,9 @@ import { logout } from "@/app/(admin)/actions";
 import { BrandGlyph } from "@/components/brand-mark";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Locale } from "@/lib/i18n/locales";
+import type { ThemePreference } from "@/lib/theme";
 import { ConsoleNavLink } from "./console-nav-link";
 
 export type ConsoleShellLabels = {
@@ -18,6 +20,7 @@ export type ConsoleShellLabels = {
   sectionSchool: string;
   students: string;
   connections: string;
+  feedback: string;
   language: string;
   loggingOut: string;
   logout: string;
@@ -28,6 +31,11 @@ export type ConsoleShellLabels = {
   schools: string;
   sectionManage: string;
   sectionSystem: string;
+  theme: string;
+  themeDark: string;
+  themeLight: string;
+  themeSwitch: string;
+  themeSystem: string;
 };
 
 const ICONS: Record<string, string[]> = {
@@ -35,6 +43,7 @@ const ICONS: Record<string, string[]> = {
   approvals: ["M3 12h5l2 3h4l2-3h5", "M5 5h14l2 7v7H3v-7z"],
   connections: ["M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5", "M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"],
   dashboard: ["M3 3h7v9H3z", "M14 3h7v5h-7z", "M14 12h7v9h-7z", "M3 16h7v5H3z"],
+  feedback: ["M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"],
   events: ["M4 6h16v15H4z", "M4 10h16", "M8 3v4", "M16 3v4"],
   log: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
   reports: ["M5 20V10", "M12 20V4", "M19 20v-7"],
@@ -53,7 +62,7 @@ function Icon({ name }: { name: string }) {
 }
 
 // The console frame: a sidebar with grouped navigation and the signed-in admin
-// at the bottom, then the page. Always dark, whatever the app theme is.
+// at the bottom, then the page. Follows the app theme, switched at the bottom.
 export function ConsoleShell({
   children,
   email,
@@ -61,7 +70,9 @@ export function ConsoleShell({
   locale,
   name,
   schoolSwitcher,
+  theme,
 }: {
+  theme: ThemePreference;
   children: ReactNode;
   /** Picks the one school the school pages below show. */
   schoolSwitcher?: ReactNode;
@@ -76,6 +87,7 @@ export function ConsoleShell({
     { href: "/super-admin/schools", icon: "schools", label: labels.schools },
     { href: "/super-admin/sites", icon: "sites", label: labels.schoolSites },
     { href: "/super-admin/connections", icon: "connections", label: labels.connections },
+    { href: "/super-admin/feedback", icon: "feedback", label: labels.feedback },
   ];
   // One school at a time, the one picked above them. Never mixed.
   const school = [
@@ -136,6 +148,17 @@ export function ConsoleShell({
             <b>{name}</b>
             <small>{email}</small>
           </span>
+          <div className="console-theme">
+            <span>{labels.theme}</span>
+            <ThemeToggle
+              compact
+              currentTheme={theme}
+              label={labels.theme}
+              labels={{ dark: labels.themeDark, light: labels.themeLight, system: labels.themeSystem }}
+              showLabel={false}
+              switchLabel={labels.themeSwitch}
+            />
+          </div>
           <div className="console-account">
             <LanguageSwitcher className="w-24" compact currentLocale={locale} label={labels.language} />
             <form action={logout}>

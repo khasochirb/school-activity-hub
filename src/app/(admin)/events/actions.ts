@@ -451,6 +451,7 @@ export async function joinEvent(formData: FormData) {
 
   revalidatePath("/events");
   revalidatePath("/dashboard");
+  revalidatePath("/family");
 }
 
 export async function cancelEventRegistration(formData: FormData) {
@@ -556,10 +557,25 @@ export async function updateEventSafety(formData: FormData) {
   );
   if (event) {
     await createPlatformEventAudit(actor, "platform.event.safety_updated", event.id, event.school_id);
+
+    // Turned on after students signed up: they now need a parent's answer
+    // too. Answers already given are kept if it is switched off and on again.
+    if (permissionRequired) {
+      const { error: syncError } = await createAdminClient()
+        .from("event_attendees")
+        .update({ permission_status: "pending" })
+        .eq("event_id", event.id)
+        .eq("school_id", event.school_id)
+        .eq("status", "registered")
+        .eq("permission_status", "not_required");
+
+      if (syncError) console.error("events.action.update-safety.sync-permission failed", { code: syncError.code });
+    }
   }
 
   revalidatePath("/events");
   revalidatePath("/approvals");
+  revalidatePath("/family");
 }
 
 export async function updateEventDecisionInfo(formData: FormData) {

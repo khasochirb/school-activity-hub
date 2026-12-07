@@ -29,6 +29,7 @@ import { PageHead, Widget } from "../_components/clean-ui";
 import { revokeInviteCode } from "./actions";
 import { BulkGenerateInviteForm } from "./bulk-generate-invite-form";
 import { GenerateInviteForm } from "./generate-invite-form";
+import { PageTip } from "@/components/help/page-tip";
 
 type StaffProfile = {
   school_id: string;
@@ -211,6 +212,7 @@ export default async function InviteCodesPage({
         })}
         title={t("invites.title")}
       />
+      <PageTip page="inviteCodes" />
 
       {waitingStudents.length ? (
         <div className="cl-card cl-invite-banner">

@@ -133,7 +133,7 @@ test("the visit route counts only active schools' published pages and the consol
   assert.match(route, /if \(pageSlug && !page\) return done;/);
   assert.doesNotMatch(route, /x-forwarded-for|cookies\(/i);
   assert.match(read("src/app/(console)/super-admin/sites/page.tsx"), /await requirePlatformAdmin\(\);/);
-  assert.match(read("src/app/(admin)/site/actions.ts"), /"visit"\]\);/);
+  assert.match(read("src/app/(admin)/site/actions.ts"), /"visit", "logo", "hero"\]\);/);
 });
 
 test("the 7-day average trails each day and counts days before the data as 0", async () => {

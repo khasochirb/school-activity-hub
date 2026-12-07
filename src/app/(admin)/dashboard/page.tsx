@@ -40,6 +40,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { timeServer } from "@/lib/server-timing";
 import { getServerBaseUrl } from "@/lib/server-url";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getSurveyActor, surveysWaitingFor } from "@/lib/surveys/survey-access";
 import { createClient } from "@/lib/supabase/server";
 import { loadStudentInterests } from "@/lib/students/student-interests";
 import {
@@ -66,6 +67,7 @@ import { ActionMenu } from "../_components/action-menu";
 import { DashboardCharts } from "./dashboard-charts";
 import type { StudentUpcomingEvent } from "./student-upcoming-events";
 import { AnimatedMetricValue } from "./animated-metric-value";
+import { PageTip } from "@/components/help/page-tip";
 
 type Profile = {
   id: string;
@@ -267,13 +269,14 @@ export default async function DashboardPage({
   }
 
   const supabase = await createClient();
-  const [analytics, baseUrl, latestAnnouncements, clubsForYou, identity] =
+  const [analytics, baseUrl, latestAnnouncements, clubsForYou, identity, surveysWaiting] =
     await Promise.all([
       getStudentAnalytics(admin, profile),
       getServerBaseUrl(),
       getLatestDashboardAnnouncements(supabase, profile.school_id),
       getStudentClubsForYou(supabase, profile),
       getHomeIdentity(supabase, profile.id),
+      getSurveyActor().then(surveysWaitingFor).catch(() => []),
     ]);
   const [history, clubDetails] = await Promise.all([
     analytics.currentStudent
@@ -297,6 +300,7 @@ export default async function DashboardPage({
       latestAnnouncements={latestAnnouncements}
       locale={locale}
       profile={profile}
+      surveysWaiting={surveysWaiting}
       t={t}
       tf={tf}
     />
@@ -483,6 +487,7 @@ function StaffDashboard({
             : greetingFor(identity.timeZone, t)
         }
       />
+      <PageTip page="dashboard" />
 
       <section aria-label={t("dashboard.analytics.overview")} className="cl-stats">
         {stats.map((stat) => (
@@ -645,6 +650,7 @@ function StudentDashboard({
   latestAnnouncements,
   locale,
   profile,
+  surveysWaiting,
   t,
   tf,
 }: {
@@ -657,6 +663,7 @@ function StudentDashboard({
   latestAnnouncements: DashboardAnnouncementsResult;
   locale: Locale;
   profile: Profile;
+  surveysWaiting: Array<{ id: string; title: string }>;
   t: (key: string) => string;
   tf: (key: string, values: Record<string, string | number>) => string;
 }) {
@@ -692,6 +699,26 @@ function StudentDashboard({
             : greetingFor(identity.timeZone, t)
         }
       />
+      <PageTip page="dashboard" />
+
+      {surveysWaiting.length ? (
+        <Link
+          className="cl-card survey-prompt"
+          href={surveysWaiting.length === 1 ? `/surveys/${surveysWaiting[0].id}` : "/surveys"}
+          prefetch={false}
+        >
+          <span className="survey-dot" aria-hidden="true" />
+          <span className="cl-grow">
+            <b>
+              {surveysWaiting.length === 1
+                ? surveysWaiting[0].title
+                : tf("surveys.waitingMany", { count: surveysWaiting.length })}
+            </b>
+            <small>{t("surveys.waitingHint")}</small>
+          </span>
+          <span className="btn btn-primary min-h-9 px-3">{t("surveys.answerNow")}</span>
+        </Link>
+      ) : null}
 
       <StudentNextEventCard
         analytics={analytics}
