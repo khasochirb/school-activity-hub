@@ -2477,11 +2477,6 @@ a:has(.pending-link-indicator[data-pending="true"]) {
   backdrop-filter: blur(6px);
 }
 
-.auth-panel-join {
-  background: #f4f6fb;
-  color: #0b1120;
-}
-
 .auth-panel-flag {
   background: rgba(143, 162, 255, 0.18);
   color: #c7d0ff;
@@ -2490,6 +2485,14 @@ a:has(.pending-link-indicator[data-pending="true"]) {
 :root .auth-panel-headline {
   font-weight: 700;
   letter-spacing: -0.03em;
+}
+
+/* Sign-in pages: the eyebrow sits above a form a student must read, so it
+   uses body ink, a larger size and tighter tracking than the app's labels. */
+.auth-shell .page-eyebrow {
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
 }
 
 /* Sign-in pages: pill switchers, brand-blue action, softer fields. */

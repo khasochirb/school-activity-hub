@@ -34,6 +34,9 @@ type RosterStudent = {
 
 export type JoinState = {
   message: string;
+  // True when a parent code was entered here, so the form can link to the
+  // parent sign-up instead of printing its path.
+  parentCode?: boolean;
   success: boolean;
 };
 
@@ -86,6 +89,7 @@ export async function redeemInviteCode(
   if (inviteError || !invite) {
     return {
       message: inviteError ?? t("auth.join.errors.inviteNotFound"),
+      parentCode: inviteError === t("auth.join.errors.parentCode"),
       success: false,
     };
   }
