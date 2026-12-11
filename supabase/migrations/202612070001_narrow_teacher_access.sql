@@ -7,11 +7,19 @@
 -- * current_user_can_manage_school()  school admins only.
 -- * current_user_is_school_staff()    admins and teachers (the old meaning),
 --   kept where every staff member should still read or write: announcements,
---   reading profiles and rosters (names on lists, portfolios).
+--   and reading other staff members' profiles.
 -- * current_user_advises_club()       the club's supervising teacher
 --   (clubs.advisor_profile_id).
 -- * current_user_teaches_event()      a teacher who created the activity, is
 --   its responsible teacher, or supervises the club running it.
+-- * current_user_teaches_student()    a teacher whose club the student is in
+--   or has asked to join or leave, or whose activity the student signed up
+--   for.
+--
+-- Outside their own clubs and activities a teacher sees events and club
+-- names only: no member lists and no student details. Student profiles,
+-- rosters and staff-only portfolio entries are readable to a teacher only for
+-- the students of their own clubs and activities.
 --
 -- Teachers keep full access to the clubs they supervise and the activities
 -- they run. Students, invite codes, parent links, the school site, club
@@ -99,6 +107,84 @@ as $$
   )
 $$;
 
+-- The students a teacher works with: members of, or applicants to and leavers
+-- from, a club they supervise, and attendees of an activity they run.
+create or replace function public.current_user_teaches_student(target_roster_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select target_roster_id is not null
+    and public.current_profile_role() = 'teacher'
+    and (
+      exists (
+        select 1
+        from public.club_memberships cm
+        join public.clubs c on c.id = cm.club_id and c.school_id = cm.school_id
+        where cm.student_roster_id = target_roster_id
+          and c.school_id = public.current_profile_school_id()
+          and c.advisor_profile_id = auth.uid()
+      )
+      or exists (
+        select 1
+        from public.club_join_requests jr
+        join public.clubs c on c.id = jr.club_id and c.school_id = jr.school_id
+        where jr.student_roster_id = target_roster_id
+          and c.school_id = public.current_profile_school_id()
+          and c.advisor_profile_id = auth.uid()
+      )
+      or exists (
+        select 1
+        from public.club_leave_requests lr
+        join public.clubs c on c.id = lr.club_id and c.school_id = lr.school_id
+        where lr.student_roster_id = target_roster_id
+          and c.school_id = public.current_profile_school_id()
+          and c.advisor_profile_id = auth.uid()
+      )
+      or exists (
+        select 1
+        from public.event_attendees ea
+        join public.events e on e.id = ea.event_id and e.school_id = ea.school_id
+        where ea.student_roster_id = target_roster_id
+          and public.current_user_teaches_event_row(
+            e.school_id, e.club_id, e.created_by_profile_id, e.responsible_staff_id
+          )
+      )
+    )
+$$;
+
+-- Profile form: the profile's student roster, or a direct activity sign-up.
+create or replace function public.current_user_teaches_student_profile(target_profile_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select target_profile_id is not null
+    and public.current_profile_role() = 'teacher'
+    and (
+      exists (
+        select 1
+        from public.student_rosters sr
+        where sr.profile_id = target_profile_id
+          and sr.school_id = public.current_profile_school_id()
+          and public.current_user_teaches_student(sr.id)
+      )
+      or exists (
+        select 1
+        from public.event_attendees ea
+        join public.events e on e.id = ea.event_id and e.school_id = ea.school_id
+        where ea.attendee_profile_id = target_profile_id
+          and public.current_user_teaches_event_row(
+            e.school_id, e.club_id, e.created_by_profile_id, e.responsible_staff_id
+          )
+      )
+    )
+$$;
+
 revoke all on function public.current_user_is_school_staff(uuid) from public;
 revoke all on function public.current_user_advises_club(uuid) from public;
 revoke all on function public.current_user_teaches_event_row(uuid, uuid, uuid, uuid) from public;
@@ -107,6 +193,10 @@ grant execute on function public.current_user_is_school_staff(uuid) to authentic
 grant execute on function public.current_user_advises_club(uuid) to authenticated;
 grant execute on function public.current_user_teaches_event_row(uuid, uuid, uuid, uuid) to authenticated;
 grant execute on function public.current_user_teaches_event(uuid) to authenticated;
+revoke all on function public.current_user_teaches_student(uuid) from public;
+revoke all on function public.current_user_teaches_student_profile(uuid) from public;
+grant execute on function public.current_user_teaches_student(uuid) to authenticated;
+grant execute on function public.current_user_teaches_student_profile(uuid) to authenticated;
 
 -- 2. Functions that decide club and event rights --------------------------
 
@@ -552,16 +642,76 @@ create policy "School staff can update announcements"
     and status in ('active', 'archived')
   );
 
--- Names stay readable to all staff (member lists, portfolios, attendance).
+-- Profiles: school admins see the whole school. A teacher sees the school's
+-- staff, and students only from their own clubs and activities.
 drop policy if exists "Profiles are visible to self and school staff" on public.profiles;
 create policy "Profiles are visible to self and school staff"
   on public.profiles for select to authenticated
-  using (id = auth.uid() or public.current_user_is_school_staff(school_id));
+  using (
+    id = auth.uid()
+    or public.current_user_can_manage_school(school_id)
+    or (
+      public.current_user_is_school_staff(school_id)
+      and role in ('school_admin', 'teacher')
+    )
+    or (
+      school_id = public.current_profile_school_id()
+      and public.current_user_teaches_student_profile(id)
+    )
+  );
 
 drop policy if exists "Rosters are visible to staff and the roster student" on public.student_rosters;
 create policy "Rosters are visible to staff and the roster student"
   on public.student_rosters for select to authenticated
-  using (public.current_user_is_school_staff(school_id) or profile_id = auth.uid());
+  using (
+    profile_id = auth.uid()
+    or public.current_user_can_manage_school(school_id)
+    or (
+      school_id = public.current_profile_school_id()
+      and public.current_user_teaches_student(id)
+    )
+  );
+
+-- Portfolios: entries a student shares with staff reach school admins and
+-- the teachers of that student's own clubs and activities. Entries shared
+-- with the whole school stay readable to everyone at the school.
+create or replace function public.current_user_can_view_portfolio_entry(
+  target_entry_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select exists (
+    select 1
+    from public.portfolio_entries e
+    join public.schools s on s.id = e.school_id
+    join public.student_rosters sr
+      on sr.id = e.student_roster_id and sr.school_id = e.school_id
+    where e.id = target_entry_id
+      and s.status = 'active'
+      and e.school_id = public.current_profile_school_id()
+      and (
+        e.student_roster_id = public.current_student_roster_id()
+        or (
+          not e.is_draft
+          and sr.status = 'active'
+          and (
+            e.visibility = 'school'
+            or (
+              e.visibility = 'staff'
+              and (
+                public.current_user_can_manage_school(e.school_id)
+                or public.current_user_teaches_student(e.student_roster_id)
+              )
+            )
+          )
+        )
+      )
+  )
+$$;
 
 -- Teachers no longer create or edit student accounts.
 drop policy if exists "Teachers can update student profiles" on public.profiles;

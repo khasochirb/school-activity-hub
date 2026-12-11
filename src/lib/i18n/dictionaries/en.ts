@@ -3754,7 +3754,7 @@ export const en = {
       title: "{name}'s portfolio",
       description: "Entries this student has shared with teachers or the whole school.",
       viewPortfolio: "View portfolio",
-      notStudent: "This page is for students. Teachers can open a student's portfolio from the Students page.",
+      notStudent: "This page is for students. You can open a student's portfolio from their club or activity.",
     },
     errors: {
       denied: "You can't change this entry.",

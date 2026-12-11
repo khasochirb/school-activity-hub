@@ -106,3 +106,48 @@ test("teachers' navigation leaves out school-admin pages", () => {
   }
   assert.ok(teacher.includes('"/events"') && teacher.includes('"/clubs"'));
 });
+
+test("outside their own clubs and activities, teachers see no student details", () => {
+  const sql = read(MIGRATION);
+  const policy = (name) => {
+    const start = sql.indexOf(`create policy "${name}"`);
+    assert.ok(start >= 0, name);
+    return sql.slice(start, sql.indexOf(";", start));
+  };
+
+  // A teacher reads students only through their own clubs and activities.
+  const helper = sql.slice(sql.indexOf("function public.current_user_teaches_student(target_roster_id uuid)"));
+  const helperBody = helper.slice(0, helper.indexOf("$$;"));
+  for (const table of ["club_memberships", "club_join_requests", "club_leave_requests", "event_attendees"]) {
+    assert.match(helperBody, new RegExp(`public\\.${table}`), table);
+  }
+  assert.match(helperBody, /c\.advisor_profile_id = auth\.uid\(\)/);
+  assert.match(helperBody, /current_user_teaches_event_row\(/);
+
+  // Profiles: admins the whole school, teachers the staff plus their own students.
+  const profiles = policy("Profiles are visible to self and school staff");
+  assert.match(profiles, /current_user_can_manage_school\(school_id\)/);
+  assert.match(profiles, /role in \('school_admin', 'teacher'\)/);
+  assert.match(profiles, /current_user_teaches_student_profile\(id\)/);
+  assert.doesNotMatch(profiles, /using \(id = auth\.uid\(\) or public\.current_user_is_school_staff\(school_id\)\)/);
+
+  // Rosters: no longer readable to every staff member.
+  const rosters = policy("Rosters are visible to staff and the roster student");
+  assert.doesNotMatch(rosters, /current_user_is_school_staff/);
+  assert.match(rosters, /current_user_teaches_student\(id\)/);
+
+  // Staff-only portfolio entries: admins and the student's own teachers.
+  const portfolio = sql.slice(sql.indexOf("function public.current_user_can_view_portfolio_entry"));
+  const portfolioBody = portfolio.slice(0, portfolio.indexOf("$$;"));
+  assert.doesNotMatch(portfolioBody, /current_profile_is_staff\(\)/);
+  assert.match(portfolioBody, /current_user_teaches_student\(e\.student_roster_id\)/);
+  assert.match(read("supabase/schema.sql"), /function public\.current_user_teaches_student_profile/);
+});
+
+test("only school admins are pointed to the Students page from portfolios", () => {
+  assert.match(read("src/app/(admin)/portfolio/page.tsx"), /viewer\.role === "school_admin" \?/);
+  assert.match(
+    read("src/app/(admin)/portfolio/students/[rosterId]/page.tsx"),
+    /viewer\.role !== "school_admin" \? undefined/,
+  );
+});
