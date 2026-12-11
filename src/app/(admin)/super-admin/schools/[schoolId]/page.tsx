@@ -23,6 +23,7 @@ import {
   updatePlatformSchoolAdminStatus,
 } from "./actions";
 import { AddClubForm, PlatformClubs, type SchoolClub } from "./club-controls";
+import { AddTeacherForm, PlatformTeachers, type SchoolTeacher } from "./teacher-controls";
 
 type SchoolStatus = "active" | "archived";
 type ProfileStatus = "active" | "inactive";
@@ -92,7 +93,7 @@ export default async function SuperAdminSchoolDetailPage({
   const [
     { data: school, error: schoolError },
     schoolAdminsResult,
-    teacherCountResult,
+    teachersResult,
     studentCountResult,
     { data: connections, error: connectionsError },
     clubsResult,
@@ -111,9 +112,11 @@ export default async function SuperAdminSchoolDetailPage({
       .returns<SchoolAdminProfile[]>(),
     admin
       .from("profiles")
-      .select("id", { count: "exact", head: true })
+      .select("id, full_name, status")
       .eq("school_id", schoolId)
-      .eq("role", "teacher"),
+      .eq("role", "teacher")
+      .order("full_name")
+      .returns<SchoolTeacher[]>(),
     admin
       .from("student_rosters")
       .select("id", { count: "exact", head: true })
@@ -151,7 +154,7 @@ export default async function SuperAdminSchoolDetailPage({
       .length ?? 0;
   const hasLoadError = Boolean(
     schoolAdminsResult.error ||
-      teacherCountResult.error ||
+      teachersResult.error ||
       studentCountResult.error ||
       clubsResult.error ||
       connectionsError,
@@ -206,7 +209,7 @@ export default async function SuperAdminSchoolDetailPage({
         />
         <MetricCard
           label={t("superAdmin.schoolDetail.fields.teachers")}
-          value={countValue(teacherCountResult)}
+          value={teachersResult.data?.length ?? 0}
         />
         <MetricCard
           label={t("superAdmin.schoolDetail.fields.students")}
@@ -243,6 +246,17 @@ export default async function SuperAdminSchoolDetailPage({
         <h2 className="section-title">{t("nav.clubs")}</h2>
         <PlatformClubs clubs={clubsResult.data ?? []} schoolId={school.id} t={t} />
         <AddClubForm schoolId={school.id} t={t} />
+      </section>
+
+      <section className="section-card section-card-padded">
+        <h2 className="section-title">{t("superAdmin.schoolDetail.fields.teachers")}</h2>
+        <PlatformTeachers
+          currentProfileId={platformAdmin.id}
+          schoolId={school.id}
+          t={t}
+          teachers={teachersResult.data ?? []}
+        />
+        <AddTeacherForm schoolId={school.id} t={t} />
       </section>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
