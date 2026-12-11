@@ -116,7 +116,8 @@ export default async function ClubRequestsPage({
     redirect("/dashboard");
   }
 
-  const isStaff = profile.role === "school_admin" || profile.role === "teacher";
+  // Proposals are reviewed by school admins; teachers see the page as a student would.
+  const isStaff = profile.role === "school_admin";
   const selectedStatus =
     parseRequestStatus(getSearchParam(params.status)) || (isStaff ? "pending" : "all");
   const categoryOptions = ACTIVITY_CATEGORIES.map((category) => ({

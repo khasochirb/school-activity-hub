@@ -23,10 +23,10 @@ test("signed-in users get the phone tab bar, with four tabs", () => {
   const tabBar = read("src/app/(admin)/_components/student-tab-bar.tsx");
 
   assert.match(shell, /\{profile \? \(\s*<StudentTabBar/);
-  // Staff get Students where students get Portfolio.
-  assert.match(shell, /: \{ href: "\/students", label: t\("nav\.students"\) \}/);
+  // School admins get Students where students get Portfolio; teachers get neither.
+  assert.match(shell, /\{ href: "\/students" as const, label: t\("nav\.students"\) \}/);
   for (const href of ["/dashboard", "/events", "/clubs", "/portfolio"]) {
-    assert.match(shell, new RegExp(`href: "${href}", label: t\\("nav\\.tabs\\.`));
+    assert.match(shell, new RegExp(`href: "${href}"( as const)?, label: t\\("nav\\.tabs\\.`));
   }
   assert.match(tabBar, /lg:hidden/);
   assert.match(tabBar, /aria-current=\{active \? "page" : undefined\}/);

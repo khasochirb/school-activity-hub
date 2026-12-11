@@ -4,7 +4,7 @@ import { getClassmatesAmong } from "@/lib/classmates/classmates";
 import { ClassmatesFromClass } from "../../_components/classmates-from-class";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getCurrentEventActor } from "@/lib/auth/event-access";
+import { canRunEvent, getCurrentEventActor } from "@/lib/auth/event-access";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { AccessibilityOptionsField } from "@/components/events/accessibility-options-field";
 import { EventCalendarActions } from "@/components/events/event-calendar-actions";
@@ -79,6 +79,7 @@ type EventRecord = {
   id: string;
   school_id: string;
   club_id: string | null;
+  created_by_profile_id: string | null;
   title: string;
   description: string | null;
   category: string | null;
@@ -192,7 +193,9 @@ export default async function EventDetailPage({
   const isPlatformAdmin = actor.isPlatformAdmin;
   const isStaff = isPlatformAdmin || profile.role === "school_admin" || profile.role === "teacher";
   const isOwnSchoolEvent = !isPlatformAdmin && event.school_id === profile.school_id;
-  const canManageEvent = isPlatformAdmin || (isStaff && isOwnSchoolEvent);
+  // School admins manage every activity in their school; a teacher only the
+  // ones they run.
+  const canManageEvent = isPlatformAdmin || (isStaff && isOwnSchoolEvent && (await canRunEvent(actor, event)));
   const eventContextSchoolId = isPlatformAdmin ? event.school_id : profile.school_id;
   const [currentStudent, connectedSchoolIds, eventShares] = await Promise.all([
     isPlatformAdmin ? Promise.resolve(null) : getCurrentStudent(admin, profile),
@@ -894,6 +897,11 @@ function PrimaryActionPanel({
         {t("events.actions.attendanceQr")}
       </Link>
     );
+  }
+
+  if (isStaff && event.school_id === userSchoolId) {
+    // Another teacher's activity in this school: nothing to do here.
+    return null;
   }
 
   if (isStaff) {

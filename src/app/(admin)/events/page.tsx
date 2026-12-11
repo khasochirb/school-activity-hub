@@ -5,7 +5,8 @@ import { type ActionMenuItem } from "../_components/action-menu";
 import { PageHead, Widget } from "../_components/clean-ui";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getCurrentEventActor } from "@/lib/auth/event-access";
+import { getAdvisedClubIds, getCurrentEventActor } from "@/lib/auth/event-access";
+import { teacherRunsEvent } from "@/lib/auth/teacher-scope";
 import {
   ACTIVITY_CATEGORIES,
   getActivityCategoryTranslationKey,
@@ -383,7 +384,9 @@ export default async function EventsPage({
     ? Boolean(selectedPlatformSchool)
     : isStaff || leaderClubOptions.length > 0;
   const { error: eventsError, events, hasNextPage } = await getFilteredEvents(
-    isPlatformAdmin ? supabase : admin,
+    // Teachers read through their own session, so row security shows them
+    // approved activities plus the ones they run, not everything pending.
+    isPlatformAdmin || profile.role === "teacher" ? supabase : admin,
     {
     audience: selectedAudience,
     connectedSchoolIds,
@@ -438,6 +441,8 @@ export default async function EventsPage({
           isStaff,
         )
       : [];
+  const advisedClubIds =
+    !isPlatformAdmin && profile.role === "teacher" ? await getAdvisedClubIds(profile.id) : new Set<string>();
   const eventIds = events.map((event) => event.id);
   const [
     attendeeRows,
@@ -526,7 +531,11 @@ export default async function EventsPage({
     );
     const permissionStatus = registrationStatus?.permission_status;
     const isOwnSchoolEvent = event.school_id === profile.school_id;
-    const canManageEvent = isPlatformAdmin || (isStaff && isOwnSchoolEvent);
+    const canManageEvent =
+      isPlatformAdmin ||
+      (isStaff &&
+        isOwnSchoolEvent &&
+        (profile.role !== "teacher" || teacherRunsEvent(profile.id, event, advisedClubIds)));
     const isMyClubEvent = Boolean(
       event.club_id && currentStudentClubIds.includes(event.club_id),
     );

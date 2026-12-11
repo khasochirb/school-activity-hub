@@ -197,7 +197,7 @@ export default async function EditClubProfilePage({
         />
       </section>
 
-      {(actor.profile?.role === "school_admin" || actor.profile?.role === "teacher") &&
+      {actor.profile?.role === "school_admin" &&
       club.status === "active" ? (
         <section className="section-card section-card-padded">
           <h2 className="section-title">{t("feedback.archiveClub")}</h2>

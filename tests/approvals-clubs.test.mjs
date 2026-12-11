@@ -15,16 +15,14 @@ test("Approvals has a New clubs tab that lists pending club proposals", () => {
   assert.match(clubs, /advisor_profile_id/);
 });
 
-test("Approvals comes right after Home for staff", () => {
+test("Approvals comes right after Home for school admins", () => {
   const shell = read("src/app/(admin)/_components/app-shell.tsx");
 
-  for (const role of ["school_admin", "teacher"]) {
-    const block = shell.slice(shell.indexOf(`  ${role}: [`));
-    const home = block.indexOf('"/dashboard"');
-    const approvals = block.indexOf('"/approvals"');
-    const events = block.indexOf('"/events"');
-    assert.ok(home < approvals && approvals < events, role);
-  }
+  const block = shell.slice(shell.indexOf("  school_admin: ["));
+  const home = block.indexOf('"/dashboard"');
+  const approvals = block.indexOf('"/approvals"');
+  const events = block.indexOf('"/events"');
+  assert.ok(home < approvals && approvals < events);
   const tabs = shell.slice(shell.lastIndexOf('href: "/dashboard", icon: "home"'));
   assert.ok(tabs.indexOf('"/approvals"') < tabs.indexOf('"/events"'));
 });

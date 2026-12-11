@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
+import { getCurrentEventActor, isEventAdminActor } from "@/lib/auth/event-access";
 import { createPlatformAuditLog } from "@/lib/audit/platform-audit";
 import { createClient } from "@/lib/supabase/server";
 
 export async function approveEvent(formData: FormData) {
   const actor = await getCurrentEventActor();
-  if (!actor || !isEventStaffActor(actor)) {
+  if (!actor || !isEventAdminActor(actor)) {
     redirect("/dashboard");
   }
 
@@ -48,7 +48,7 @@ export async function approveEvent(formData: FormData) {
 
 export async function rejectEvent(formData: FormData) {
   const actor = await getCurrentEventActor();
-  if (!actor || !isEventStaffActor(actor)) {
+  if (!actor || !isEventAdminActor(actor)) {
     redirect("/dashboard");
   }
 

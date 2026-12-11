@@ -2965,6 +2965,11 @@ export const en = {
           summary: "{count} schools have no active admin",
           action: "Create a school admin account.",
         },
+        noClubs: {
+          title: "School without clubs",
+          summary: "{count} schools have no active club",
+          action: "Create a club on the school's page.",
+        },
         codesExpiring: {
           title: "Codes about to expire",
           summary: "{count} students' codes expire within 7 days",
@@ -3112,6 +3117,9 @@ export const en = {
     },
     auditLog: {
       actionLabels: {
+        clubArchived: "Club archived",
+        clubCreated: "Club created",
+        clubRestored: "Club made active again",
         connectionApproved: "Connection approved",
         connectionCreated: "Connection created",
         connectionRejected: "Connection rejected",
@@ -3324,6 +3332,15 @@ export const en = {
       title: "Manage platform admins",
     },
     schoolDetail: {
+      clubs: {
+        empty: "No clubs yet.",
+        restore: "Make active again",
+        archiveConfirm: "Students will no longer find this club in the list or join it. Its members are kept, and you can make it active again.",
+        archived: "Club archived.",
+        restored: "Club is active again.",
+        createFailed: "The club could not be created. Check the details and try again.",
+        statusFailed: "The club's status could not be changed. Reload and try again.",
+      },
       official: {
         description: "Mark the school as an official partner once the agreement is signed. Its public page and sign-in page then carry the \"Official school page\" badge.",
         mark: "Mark as official partner",
@@ -3754,7 +3771,7 @@ export const en = {
       title: "{name}'s portfolio",
       description: "Entries this student has shared with teachers or the whole school.",
       viewPortfolio: "View portfolio",
-      notStudent: "This page is for students. Teachers can open a student's portfolio from the Students page.",
+      notStudent: "This page is for students. You can open a student's portfolio from their club or activity.",
     },
     errors: {
       denied: "You can't change this entry.",

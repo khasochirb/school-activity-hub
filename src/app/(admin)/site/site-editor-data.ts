@@ -24,7 +24,7 @@ export async function loadSiteEditor() {
     .select("school_id, schools(name, slug)")
     .eq("id", user.id)
     .eq("status", "active")
-    .in("role", ["school_admin", "teacher"])
+    .eq("role", "school_admin")
     .maybeSingle<{ school_id: string; schools: { name: string; slug: string } | null }>();
 
   if (!profile) {

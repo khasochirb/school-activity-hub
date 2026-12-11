@@ -410,8 +410,9 @@ async function createUniqueClubSlug(
   return `${baseSlug}-${Date.now().toString(36)}`.slice(0, 64);
 }
 
+// Club proposals are reviewed by school admins only.
 function isStaff(profile: Profile) {
-  return profile.role === "school_admin" || profile.role === "teacher";
+  return profile.role === "school_admin";
 }
 
 function revalidateClubRequestPaths() {

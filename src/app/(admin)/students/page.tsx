@@ -99,7 +99,7 @@ export default async function StudentsPage({
       .maybeSingle<StaffProfile>(),
   );
 
-  if (!profile || !["school_admin", "teacher"].includes(profile.role)) {
+  if (!profile || profile.role !== "school_admin") {
     redirect("/dashboard");
   }
 
