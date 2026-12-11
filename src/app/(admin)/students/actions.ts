@@ -581,11 +581,12 @@ function formatImportMessage(
   return lines.join("\n");
 }
 
-// Undo "Mark inactive".
+// Undo "Mark inactive". School admins only, and only for inactive students:
+// a graduated or withdrawn student must not come back as active.
 export async function markStudentActive(formData: FormData) {
   const profile = await getCurrentStaffProfile();
 
-  if (!profile) {
+  if (!profile || profile.role !== "school_admin") {
     redirect("/dashboard");
   }
 
@@ -601,7 +602,8 @@ export async function markStudentActive(formData: FormData) {
       .from("student_rosters")
       .update({ status: "active" })
       .eq("id", studentId)
-      .eq("school_id", profile.school_id),
+      .eq("school_id", profile.school_id)
+      .eq("status", "inactive"),
   );
 
   revalidatePath("/students");
