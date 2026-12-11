@@ -42,7 +42,7 @@ async function getCoverAccess(pageId: string): Promise<CoverAccess | null> {
     .select("school_id, schools(slug)")
     .eq("id", user.id)
     .eq("status", "active")
-    .in("role", ["school_admin", "teacher"])
+    .eq("role", "school_admin")
     .maybeSingle<{ school_id: string; schools: { slug: string } | null }>();
 
   if (!profile?.schools) return null;

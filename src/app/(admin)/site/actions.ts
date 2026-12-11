@@ -26,7 +26,7 @@ async function requireStaff(): Promise<{ profile: StaffProfile; supabase: Awaite
     .select("id, school_id, role, status")
     .eq("id", user.id)
     .eq("status", "active")
-    .in("role", ["school_admin", "teacher"])
+    .eq("role", "school_admin")
     .maybeSingle<StaffProfile>();
 
   if (!profile) {

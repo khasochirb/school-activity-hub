@@ -28,9 +28,13 @@ export default async function PortfolioPage() {
       <div className="page-stack">
         <EmptyState
           action={
-            <HeaderActionLink href="/students" variant="secondary">
-              {t("nav.students")}
-            </HeaderActionLink>
+            // The student list is for school admins; a teacher reaches a
+            // student's portfolio from their own clubs and activities.
+            viewer.role === "school_admin" ? (
+              <HeaderActionLink href="/students" variant="secondary">
+                {t("nav.students")}
+              </HeaderActionLink>
+            ) : undefined
           }
           description={t("portfolio.staff.notStudent")}
           title={t("portfolio.title")}

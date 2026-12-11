@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
+import { getCurrentEventActor, isEventAdminActor } from "@/lib/auth/event-access";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import {
   EventCompletenessBadge,
@@ -115,7 +115,7 @@ export default async function ApprovalsPage({
   if (!actor) {
     redirect("/login");
   }
-  if (!isEventStaffActor(actor)) {
+  if (!isEventAdminActor(actor)) {
     redirect("/dashboard");
   }
 

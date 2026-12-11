@@ -67,9 +67,9 @@ test("the pages table is closed to the anonymous role and to students", () => {
   assert.match(read("supabase/schema.sql"), /create table if not exists public\.school_pages/);
 });
 
-test("only active staff can write pages, and only in their own school", () => {
+test("only active school admins can write pages, and only in their own school", () => {
   const actions = read("src/app/(admin)/site/actions.ts");
-  assert.match(actions, /\.eq\("status", "active"\)\s*\.in\("role", \["school_admin", "teacher"\]\)/);
+  assert.match(actions, /\.eq\("status", "active"\)\s*\.eq\("role", "school_admin"\)/);
   assert.equal(actions.match(/\.eq\("school_id", profile\.school_id\)/g)?.length, 3);
   assert.match(actions, /school_id: profile\.school_id,/);
 });
@@ -127,7 +127,7 @@ test("cover photos are served only for a published page and kept in a private bu
   assert.doesNotMatch(sql, /on storage\.objects/);
   assert.match(read("supabase/schema.sql"), /add column if not exists cover_path text/);
   const actions = read("src/app/(admin)/site/cover-actions.ts");
-  assert.match(actions, /\.in\("role", \["school_admin", "teacher"\]\)/);
+  assert.match(actions, /\.eq\("role", "school_admin"\)/);
   assert.match(actions, /\.eq\("school_id", profile\.school_id\)/);
 });
 

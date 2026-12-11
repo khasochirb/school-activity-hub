@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  actorRunsEventId,
   getCurrentEventActor,
   isEventStaffActor,
   type EventActor,
@@ -502,7 +503,7 @@ export async function cancelEvent(formData: FormData) {
 
   const eventId = String(formData.get("event_id") ?? "").trim();
 
-  if (!eventId) {
+  if (!eventId || !(await actorRunsEventId(actor, eventId))) {
     return;
   }
 
@@ -536,7 +537,7 @@ export async function updateEventSafety(formData: FormData) {
     String(formData.get("permission_required") ?? "") === "true";
   const permissionNote = String(formData.get("permission_note") ?? "").trim();
 
-  if (!eventId || !riskLevel) {
+  if (!eventId || !riskLevel || !(await actorRunsEventId(actor, eventId))) {
     return;
   }
 
@@ -584,7 +585,7 @@ export async function updateEventDecisionInfo(formData: FormData) {
   const eventId = String(formData.get("event_id") ?? "").trim();
   const decisionInfoResult = parseEventDecisionInfo(formData);
 
-  if (!eventId || decisionInfoResult.error) {
+  if (!eventId || decisionInfoResult.error || !(await actorRunsEventId(actor, eventId))) {
     return;
   }
 
@@ -782,7 +783,7 @@ export async function updateEventSharing(formData: FormData) {
   const allowConnectedRegistration =
     String(formData.get("allow_connected_registration") ?? "") === "true";
 
-  if (!eventId) {
+  if (!eventId || !(await actorRunsEventId(actor, eventId))) {
     return;
   }
 
@@ -873,6 +874,9 @@ async function requireEventStaffActor() {
 }
 
 async function getManageableEvent(actor: EventActor, eventId: string) {
+  // Teachers manage only the activities they run.
+  if (!(await actorRunsEventId(actor, eventId))) return null;
+
   const supabase = await createClient();
   let query = supabase
     .from("events")

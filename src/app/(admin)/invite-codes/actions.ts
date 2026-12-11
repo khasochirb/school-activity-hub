@@ -357,7 +357,7 @@ async function getCurrentStaffProfile(): Promise<StaffProfile | null> {
         .maybeSingle<StaffProfile>(),
   );
 
-  if (!profile || !["school_admin", "teacher"].includes(profile.role)) {
+  if (!profile || profile.role !== "school_admin") {
     return null;
   }
 

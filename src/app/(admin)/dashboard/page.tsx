@@ -250,8 +250,12 @@ export default async function DashboardPage({
             profile.school_id,
           )
         : Promise.resolve(null);
+    const teacherScope =
+      profile.role === "teacher"
+        ? await getTeacherScope(admin, profile.school_id, profile.id)
+        : null;
     const [analytics, latestAnnouncements, identity] = await Promise.all([
-      getStaffAnalytics(admin, profile.school_id),
+      getStaffAnalytics(admin, profile.school_id, teacherScope),
       announcementPromise,
       getHomeIdentity(await createClient(), profile.id),
     ]);
@@ -260,6 +264,7 @@ export default async function DashboardPage({
       <StaffDashboard
         analytics={analytics}
         identity={identity}
+        isAdmin={profile.role === "school_admin"}
         latestAnnouncements={latestAnnouncements}
         locale={locale}
         t={t}
@@ -448,6 +453,7 @@ function PlatformDashboard({
 function StaffDashboard({
   analytics,
   identity,
+  isAdmin,
   latestAnnouncements,
   locale,
   t,
@@ -455,11 +461,14 @@ function StaffDashboard({
 }: {
   analytics: Awaited<ReturnType<typeof getStaffAnalytics>>;
   identity: HomeIdentity;
+  isAdmin: boolean;
   latestAnnouncements: DashboardAnnouncementsResult | null;
   locale: Locale;
   t: (key: string) => string;
   tf: (key: string, values: Record<string, string | number>) => string;
 }) {
+  // Reports are for school admins; a teacher's figures lead to their events.
+  const reportsHref = isAdmin ? "/reports" : "/events";
   const todo =
     (analytics.pendingApprovals > 0 ? 1 : 0) +
     (analytics.studentsWithoutInviteCodes > 0 ? 1 : 0);
@@ -469,14 +478,14 @@ function StaffDashboard({
   const stats = [
     { href: "/clubs", label: t("dashboard.stats.activeClubs"), spark: null, value: analytics.activeClubs },
     { href: "/events", label: t("dashboard.stats.upcomingEvents"), spark: weeks, value: analytics.upcomingApprovedEvents },
-    { href: "/reports", label: t("dashboard.stats.upcomingRegistrations"), spark: null, value: analytics.upcomingRegistrations },
-    { href: "/reports", label: t("dashboard.stats.recentParticipation"), spark: null, value: analytics.recentParticipation },
+    { href: reportsHref, label: t("dashboard.stats.upcomingRegistrations"), spark: null, value: analytics.upcomingRegistrations },
+    { href: reportsHref, label: t("dashboard.stats.recentParticipation"), spark: null, value: analytics.recentParticipation },
   ];
 
   return (
     <div className="cl-page">
       <PageHead
-        action={<DashboardHeaderActions t={t} />}
+        action={<DashboardHeaderActions isAdmin={isAdmin} t={t} />}
         subtitle={tf("dashboard.home.staffSubtitle", {
           events: analytics.upcomingApprovedEvents,
           todo,
@@ -518,7 +527,7 @@ function StaffDashboard({
 
       <div className="cl-split">
         <div className="cl-main">
-          <NeedsAttention analytics={analytics} locale={locale} t={t} />
+          <NeedsAttention analytics={analytics} locale={locale} reportsHref={reportsHref} t={t} />
 
           <Section
             link={{ href: "/events", label: t("dashboard.home.allEvents") }}
@@ -603,7 +612,7 @@ function StaffDashboard({
             />
           ) : null}
 
-          <NextSteps analytics={analytics} t={t} tf={tf} />
+          {isAdmin ? <NextSteps analytics={analytics} t={t} tf={tf} /> : null}
         </div>
 
         <aside className="cl-side">
@@ -1535,8 +1544,22 @@ function DashboardShell({
   );
 }
 
-function DashboardHeaderActions({ t }: { t: (key: string) => string }) {
+function DashboardHeaderActions({
+  isAdmin,
+  t,
+}: {
+  isAdmin: boolean;
+  t: (key: string) => string;
+}) {
   // One main button. Everything staff can create lives in its menu.
+  // Clubs, students, invite codes and reports are school-admin work.
+  const adminItems = [
+    "divider" as const,
+    { href: "/students#add-student", label: t("dashboard.quickActions.addStudents.label") },
+    { href: "/invite-codes#generate-invite", label: t("dashboard.quickActions.generateInviteCodes.label") },
+    { href: "/reports", label: t("dashboard.quickActions.viewReports.label") },
+  ];
+
   return (
     <ActionMenu
       buttonClassName="btn btn-primary min-h-11 gap-1.5"
@@ -1547,12 +1570,11 @@ function DashboardHeaderActions({ t }: { t: (key: string) => string }) {
           href: "/events#create-event",
           label: t("dashboard.quickActions.createEvent.label"),
         },
-        { href: "/clubs#create-club", label: t("dashboard.quickActions.createClub.label") },
+        ...(isAdmin
+          ? [{ href: "/clubs#create-club", label: t("dashboard.quickActions.createClub.label") }]
+          : []),
         { href: "/announcements", label: t("announcements.actions.create") },
-        "divider",
-        { href: "/students#add-student", label: t("dashboard.quickActions.addStudents.label") },
-        { href: "/invite-codes#generate-invite", label: t("dashboard.quickActions.generateInviteCodes.label") },
-        { href: "/reports", label: t("dashboard.quickActions.viewReports.label") },
+        ...(isAdmin ? adminItems : []),
       ]}
       label={t("dashboard.home.newMenu")}
     />
@@ -1733,10 +1755,12 @@ function StepStatusBadge({
 function NeedsAttention({
   analytics,
   locale,
+  reportsHref,
   t,
 }: {
   analytics: Awaited<ReturnType<typeof getStaffAnalytics>>;
   locale: Locale;
+  reportsHref: string;
   t: (key: string) => string;
 }) {
   const attentionItems = [
@@ -1775,7 +1799,7 @@ function NeedsAttention({
           action: t("common.viewAll"),
           count: analytics.recentCheckins.length,
           description: t("dashboard.checkins.description"),
-          href: "/reports",
+          href: reportsHref,
           title: t("dashboard.checkins.title"),
           variant: "default" as const,
         }
@@ -1909,9 +1933,45 @@ function RecentCheckinsSection({
   );
 }
 
+type TeacherScope = { activeClubCount: number; eventIds: string[] };
+
+// A teacher's home shows the activities they run (created, responsible for,
+// or held by a club they supervise) and the clubs they supervise. School-wide
+// admin work (approvals, invite codes) is left out.
+async function getTeacherScope(
+  admin: ReturnType<typeof createAdminClient>,
+  schoolId: string,
+  profileId: string,
+): Promise<TeacherScope> {
+  const { data: clubs } = await admin
+    .from("clubs")
+    .select("id, status")
+    .eq("school_id", schoolId)
+    .eq("advisor_profile_id", profileId)
+    .returns<Array<{ id: string; status: string }>>();
+  const clubIds = (clubs ?? []).map((club) => club.id);
+  const ownership = [
+    `created_by_profile_id.eq.${profileId}`,
+    `responsible_staff_id.eq.${profileId}`,
+    ...(clubIds.length ? [`club_id.in.(${clubIds.join(",")})`] : []),
+  ].join(",");
+  const { data: events } = await admin
+    .from("events")
+    .select("id")
+    .eq("school_id", schoolId)
+    .or(ownership)
+    .returns<Array<{ id: string }>>();
+
+  return {
+    activeClubCount: (clubs ?? []).filter((club) => club.status === "active").length,
+    eventIds: (events ?? []).map((event) => event.id),
+  };
+}
+
 async function getStaffAnalytics(
   admin: ReturnType<typeof createAdminClient>,
   schoolId: string,
+  teacherScope: TeacherScope | null = null,
 ) {
   const nowDate = new Date();
   const now = nowDate.toISOString();
@@ -1931,16 +1991,16 @@ async function getStaffAnalytics(
     recentCheckins,
     pendingApprovals,
   ] = await Promise.all([
-    getActiveStudentCount(admin, schoolId),
-    getActiveStudentCount(admin, schoolId, { withoutAccount: true }),
-    getActiveInviteCodeCount(admin, schoolId, now),
-    getActiveClubCount(admin, schoolId),
+    teacherScope ? 0 : getActiveStudentCount(admin, schoolId),
+    teacherScope ? 0 : getActiveStudentCount(admin, schoolId, { withoutAccount: true }),
+    teacherScope ? 0 : getActiveInviteCodeCount(admin, schoolId, now),
+    teacherScope ? teacherScope.activeClubCount : getActiveClubCount(admin, schoolId),
     getUpcomingRegistrationCount(admin, schoolId, now),
     getRecentParticipationCount(admin, schoolId, recentSince),
     getDashboardActivityEvents(admin, schoolId, range.startsAt, range.endsAt),
-    getUpcomingEvents(admin, schoolId, now),
-    getRecentCheckins(admin, schoolId),
-    getPendingApprovalEventCount(admin, schoolId),
+    getUpcomingEvents(admin, schoolId, now, teacherScope?.eventIds),
+    getRecentCheckins(admin, schoolId, teacherScope?.eventIds),
+    teacherScope ? 0 : getPendingApprovalEventCount(admin, schoolId),
   ]);
   const activitySummary = buildDashboardActivitySummary(activityEvents, nowDate);
   const upcomingContext = await getStudentUpcomingEventContext(
@@ -2483,19 +2543,25 @@ async function getUpcomingEvents(
   admin: ReturnType<typeof createAdminClient>,
   schoolId: string,
   now: string,
+  onlyEventIds?: string[],
 ) {
+  if (onlyEventIds && onlyEventIds.length === 0) return [];
+
   const { data: events } = await timeServer(
     "dashboard.query.upcoming-events-preview",
-    () =>
-      admin
+    () => {
+      const query = admin
         .from("events")
         .select(EVENT_QUICK_VIEW_SELECT)
-        .eq("school_id", schoolId)
+        .eq("school_id", schoolId);
+
+      return (onlyEventIds ? query.in("id", onlyEventIds) : query)
         .eq("status", "approved")
         .gte("starts_at", now)
         .order("starts_at", { ascending: true })
         .limit(12)
-        .returns<UpcomingEvent[]>(),
+        .returns<UpcomingEvent[]>();
+    },
   );
 
   return events ?? [];
@@ -2704,20 +2770,26 @@ function eventPermissionLabel(
 async function getRecentCheckins(
   admin: ReturnType<typeof createAdminClient>,
   schoolId: string,
+  onlyEventIds?: string[],
 ) {
+  if (onlyEventIds && onlyEventIds.length === 0) return [];
+
   const { data: checkins } = await timeServer(
     "dashboard.query.recent-checkins-preview",
-    () =>
-      admin
+    () => {
+      const query = admin
         .from("attendance_checkins")
         .select(
           "id, checked_in_at, method, events!attendance_checkins_event_school_fk(title), student_rosters!attendance_checkins_student_school_fk(first_name, last_name)",
         )
-        .eq("school_id", schoolId)
+        .eq("school_id", schoolId);
+
+      return (onlyEventIds ? query.in("event_id", onlyEventIds) : query)
         .eq("result", "success")
         .order("checked_in_at", { ascending: false })
         .limit(5)
-        .returns<RecentCheckin[]>(),
+        .returns<RecentCheckin[]>();
+    },
   );
 
   return checkins ?? [];

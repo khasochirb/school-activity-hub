@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
+import { actorRunsEventId, getCurrentEventActor, isEventStaffActor } from "@/lib/auth/event-access";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { EVENT_ATTENDANCE_SELECT } from "@/lib/events/event-selects";
 import {
@@ -129,6 +129,10 @@ export default async function EventAttendancePage({
   }
   if (!isEventStaffActor(actor)) {
     redirect("/dashboard");
+  }
+  // Teachers take attendance only for the activities they run.
+  if (!(await actorRunsEventId(actor, eventId))) {
+    redirect(`/events/${eventId}`);
   }
 
   const supabase = await createClient();

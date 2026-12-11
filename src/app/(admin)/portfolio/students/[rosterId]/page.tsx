@@ -41,7 +41,7 @@ export default async function StudentPortfolioPage({
     <div className="page-stack">
       <PageHeader
         actions={
-          viewer.role === "student" ? undefined : (
+          viewer.role !== "school_admin" ? undefined : (
             <HeaderActionLink href="/students" variant="secondary">
               {t("nav.students")}
             </HeaderActionLink>

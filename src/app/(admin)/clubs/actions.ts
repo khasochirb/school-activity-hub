@@ -41,7 +41,7 @@ export async function createClub(
   const i18n = await getServerI18n();
   const profile = await getCurrentProfile();
 
-  if (!profile || !isStaff(profile)) {
+  if (!profile || profile.role !== "school_admin") {
     return {
       message: i18n.t("clubs.errors.staffOnlyCreate"),
       success: false,
@@ -108,7 +108,7 @@ export async function createClub(
 export async function archiveClub(formData: FormData) {
   const profile = await getCurrentProfile();
 
-  if (!profile || !isStaff(profile)) {
+  if (!profile || profile.role !== "school_admin") {
     redirect("/clubs");
   }
 
@@ -331,6 +331,9 @@ async function getCurrentStudentRoster(
   return student;
 }
 
+// Leaders: school admins, or the club's supervising teacher (row security
+// limits a teacher to the clubs they supervise). Creating and archiving
+// clubs is for school admins only.
 function isStaff(profile: Profile) {
   return profile.role === "school_admin" || profile.role === "teacher";
 }
