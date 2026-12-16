@@ -58,9 +58,16 @@ type InviteCode = {
 };
 
 type InviteCodesSearchParams = {
+  grade?: string | string[];
   page?: string | string[];
   status?: string | string[];
+  students?: string | string[];
 };
+
+// Where each student stands with signing up, for the student filters.
+type StudentCodeState = "joined" | "has-code" | "no-code";
+
+const STUDENT_CODE_STATES: StudentCodeState[] = ["joined", "has-code", "no-code"];
 
 const INVITE_CODES_PAGE_SIZE = 50;
 
@@ -75,7 +82,12 @@ export default async function InviteCodesPage({
   const tf = (key: string, values: Record<string, string | number>) =>
     formatTranslation(dictionary, key, values);
   const params = await searchParams;
-  const selectedStatus = parseInviteStatusFilter(getSearchParam(params.status));
+  const selectedStudentState = parseStudentCodeState(getSearchParam(params.students));
+  // The code filters and the student filters are one row of choices.
+  const selectedStatus = selectedStudentState
+    ? ""
+    : parseInviteStatusFilter(getSearchParam(params.status));
+  const selectedGrade = getSearchParam(params.grade).trim();
   const page = getPageParam(params.page);
   const range = pageRange(page, INVITE_CODES_PAGE_SIZE);
   const now = new Date().toISOString();
@@ -119,7 +131,11 @@ export default async function InviteCodesPage({
     inviteHistoryQuery = inviteHistoryQuery.eq("status", selectedStatus);
   }
 
-  const [{ data: activeStudents, error: studentsError }, { data: inviteCodes, error: invitesError }] =
+  const [
+    { data: activeStudents, error: studentsError },
+    { data: inviteCodes, error: invitesError },
+    { data: openStudentCodes },
+  ] =
     await Promise.all([
       timeServer("invite-codes.query.active-students", () =>
         supabase
@@ -138,6 +154,20 @@ export default async function InviteCodesPage({
           .range(range.from, range.to)
           .returns<InviteCode[]>(),
       ),
+      // Unused, unexpired student codes: who has a code but has not joined.
+      timeServer("invite-codes.query.open-student-codes", () =>
+        supabase
+          .from("invite_codes")
+          .select("student_roster_id, expires_at")
+          .eq("school_id", profile.school_id)
+          .eq("audience", "student")
+          .eq("status", "active")
+          .eq("use_count", 0)
+          .is("redeemed_at", null)
+          .gt("expires_at", now)
+          .limit(5000)
+          .returns<Array<{ expires_at: string; student_roster_id: string | null }>>(),
+      ),
     ]);
 
   const studentMap = new Map(
@@ -151,6 +181,51 @@ export default async function InviteCodesPage({
   const activeRoster = activeStudents ?? [];
   const waitingStudents = activeRoster.filter((student) => !student.profile_id);
   const joinedCount = activeRoster.length - waitingStudents.length;
+  const openCodeExpiry = new Map<string, string>();
+
+  (openStudentCodes ?? []).forEach((code) => {
+    if (!code.student_roster_id) return;
+
+    const known = openCodeExpiry.get(code.student_roster_id);
+
+    if (!known || code.expires_at > known) {
+      openCodeExpiry.set(code.student_roster_id, code.expires_at);
+    }
+  });
+
+  const studentState = (student: ActiveStudent): StudentCodeState =>
+    student.profile_id ? "joined" : openCodeExpiry.has(student.id) ? "has-code" : "no-code";
+  const rosterInGrade = selectedGrade
+    ? activeRoster.filter((student) => student.grade_level?.trim() === selectedGrade)
+    : activeRoster;
+  const studentStateCounts = Object.fromEntries(
+    STUDENT_CODE_STATES.map((state) => [
+      state,
+      rosterInGrade.filter((student) => studentState(student) === state).length,
+    ]),
+  ) as Record<StudentCodeState, number>;
+  const gradeOptions = Array.from(
+    new Set(
+      activeRoster
+        .map((student) => student.grade_level?.trim())
+        .filter((grade): grade is string => Boolean(grade)),
+    ),
+  ).sort((first, second) => first.localeCompare(second, undefined, { numeric: true }));
+  const stateStudents = selectedStudentState
+    ? rosterInGrade
+        .filter((student) => studentState(student) === selectedStudentState)
+        .sort(
+          (first, second) =>
+            (first.homeroom ?? "").localeCompare(second.homeroom ?? "", undefined, { numeric: true }) ||
+            first.last_name.localeCompare(second.last_name) ||
+            first.first_name.localeCompare(second.first_name),
+        )
+    : [];
+  const stateStudentsPage = stateStudents.slice(
+    (page - 1) * INVITE_CODES_PAGE_SIZE,
+    page * INVITE_CODES_PAGE_SIZE,
+  );
+  const stateStudentsHasNext = stateStudents.length > page * INVITE_CODES_PAGE_SIZE;
   const joinedPercent = activeRoster.length
     ? Math.round((joinedCount / activeRoster.length) * 100)
     : 0;
@@ -301,7 +376,7 @@ export default async function InviteCodesPage({
           ["expired", t("filters.expired")],
         ] as const).map(([value, label]) => (
           <Link
-            aria-current={selectedStatus === value ? "page" : undefined}
+            aria-current={!selectedStudentState && selectedStatus === value ? "page" : undefined}
             className="cl-chip"
             href={inviteCodesPageHref(1, value)}
             key={value || "all"}
@@ -310,11 +385,120 @@ export default async function InviteCodesPage({
             {label}
           </Link>
         ))}
+        <span aria-hidden="true" className="cl-filters-divider" />
+        {STUDENT_CODE_STATES.map((state) => (
+          <Link
+            aria-current={selectedStudentState === state ? "page" : undefined}
+            className="cl-chip"
+            href={studentStateHref(1, state, selectedGrade)}
+            key={state}
+            prefetch={false}
+          >
+            {t(studentStateLabelKey(state))}
+            <span className="cl-chip-count">{studentStateCounts[state]}</span>
+          </Link>
+        ))}
       </nav>
+      {selectedStudentState && gradeOptions.length ? (
+        <nav aria-label={t("students.table.grade")} className="cl-filters">
+          {["", ...gradeOptions].map((grade) => (
+            <Link
+              aria-current={selectedGrade === grade ? "page" : undefined}
+              className="cl-chip"
+              href={studentStateHref(1, selectedStudentState, grade)}
+              key={grade || "all"}
+              prefetch={false}
+            >
+              {grade
+                ? `${t("students.table.grade")} ${grade}`
+                : t("invites.studentStates.allGrades")}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       <div className="cl-split">
       <div className="cl-main">
 
+      {selectedStudentState ? (
+        <section className="cl-sec">
+          <header>
+            <h2>
+              {t(studentStateLabelKey(selectedStudentState))}
+              {selectedGrade ? ` · ${t("students.table.grade")} ${selectedGrade}` : ""}
+            </h2>
+          </header>
+          {studentsError ? (
+            <p className="notice-box notice-warning">{t("common.somethingWentWrong")}</p>
+          ) : stateStudentsPage.length ? (
+            <div className="cl-card cl-rows">
+              {stateStudentsPage.map((student) => {
+                const expiresAt = openCodeExpiry.get(student.id);
+
+                return (
+                  <div className="cl-row" key={student.id}>
+                    <span aria-hidden="true" className="cl-av">
+                      {(student.first_name[0] ?? "") + (student.last_name[0] ?? "")}
+                    </span>
+                    <span className="cl-grow">
+                      <span className="cl-row-title">
+                        {student.first_name} {student.last_name}
+                      </span>
+                      <span className="cl-row-sub">
+                        {[student.grade_level ? `${t("students.table.grade")} ${student.grade_level}` : null, student.homeroom]
+                          .filter(Boolean)
+                          .join(" · ") || "-"}
+                      </span>
+                    </span>
+                    <span className="cl-row-end">
+                      {selectedStudentState === "has-code" && expiresAt ? (
+                        <span className="cl-row-cols text-right">
+                          {tf("invites.list.expiresOn", { date: formatDate(expiresAt, locale) })}
+                        </span>
+                      ) : null}
+                      <span
+                        className="cl-tag"
+                        data-tone={
+                          selectedStudentState === "joined"
+                            ? "ok"
+                            : selectedStudentState === "has-code"
+                              ? "blue"
+                              : "warn"
+                        }
+                      >
+                        {t(studentStateLabelKey(selectedStudentState))}
+                      </span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="p-4">
+              <NoResultsState
+                clearHref="/invite-codes"
+                clearLabel={t("filters.clear")}
+                description={t("invites.studentStates.empty")}
+                title={t("filters.noResults")}
+              />
+            </div>
+          )}
+          {stateStudents.length > INVITE_CODES_PAGE_SIZE || page > 1 ? (
+            <PaginationControls
+              getHref={(nextPage) =>
+                studentStateHref(nextPage, selectedStudentState, selectedGrade)
+              }
+              hasNextPage={stateStudentsHasNext}
+              labels={{
+                next: t("common.next"),
+                page: tf("common.pageNumber", { number: page }),
+                previous: t("common.previous"),
+              }}
+              page={page}
+            />
+          ) : null}
+        </section>
+      ) : (
       <section className="cl-sec">
         <header>
           <h2>{t("invites.history.title")}</h2>
@@ -429,6 +613,7 @@ export default async function InviteCodesPage({
           />
         ) : null}
       </section>
+      )}
       </div>
 
       <aside className="cl-side">
@@ -556,6 +741,34 @@ function parseInviteStatusFilter(value: string) {
   return ["active", "redeemed", "revoked", "expired"].includes(value)
     ? value
     : "";
+}
+
+function parseStudentCodeState(value: string): StudentCodeState | null {
+  return STUDENT_CODE_STATES.includes(value as StudentCodeState)
+    ? (value as StudentCodeState)
+    : null;
+}
+
+function studentStateLabelKey(state: StudentCodeState) {
+  return state === "joined"
+    ? "invites.studentStates.joined"
+    : state === "has-code"
+      ? "invites.studentStates.hasCode"
+      : "invites.studentStates.noCode";
+}
+
+function studentStateHref(page: number, state: StudentCodeState, grade: string) {
+  const params = new URLSearchParams({ students: state });
+
+  if (grade) {
+    params.set("grade", grade);
+  }
+
+  if (page > 1) {
+    params.set("page", String(page));
+  }
+
+  return `/invite-codes?${params.toString()}`;
 }
 
 function inviteCodesPageHref(page: number, selectedStatus: string) {

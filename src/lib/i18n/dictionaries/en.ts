@@ -1417,6 +1417,13 @@ export const en = {
     whoCanJoin: "Who can join",
   },
   invites: {
+    studentStates: {
+      allGrades: "All grades",
+      empty: "No students match this filter.",
+      hasCode: "Has code, not joined",
+      joined: "Joined",
+      noCode: "No code yet",
+    },
     parents: {
       allDescription: "Every active student who doesn't have an unused parent code yet, signed up or not.",
       allLabel: "All students",
