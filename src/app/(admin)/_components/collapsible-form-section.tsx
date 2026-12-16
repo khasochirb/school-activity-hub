@@ -9,6 +9,8 @@ type FormSectionEventDetail = {
   open?: boolean;
   scroll?: boolean;
   trigger?: HTMLElement;
+  // Set by the section that opened, so a caller knows someone answered.
+  handled?: boolean;
 };
 
 type ButtonVariant = "primary" | "secondary";
@@ -96,6 +98,8 @@ export function CollapsibleFormSection({
       if (!detail || detail.id !== id) {
         return;
       }
+
+      detail.handled = true;
 
       if (detail.trigger) {
         returnFocusRef.current = detail.trigger;
@@ -224,12 +228,16 @@ export function FormSectionToggleButton({
   );
 }
 
-function openFormSection(id: string, trigger: HTMLElement) {
+// Opens the collapsible form section with this id and scrolls to it. Returns
+// false when no such section is on the page.
+export function openFormSection(id: string, trigger?: HTMLElement) {
+  const detail: FormSectionEventDetail = { id, open: true, scroll: true, trigger };
+
   window.dispatchEvent(
-    new CustomEvent<FormSectionEventDetail>(FORM_SECTION_EVENT, {
-      detail: { id, open: true, scroll: true, trigger },
-    }),
+    new CustomEvent<FormSectionEventDetail>(FORM_SECTION_EVENT, { detail }),
   );
+
+  return Boolean(detail.handled);
 }
 
 function storageKey(id: string) {

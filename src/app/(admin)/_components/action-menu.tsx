@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { openFormSection } from "./collapsible-form-section";
 
 export type ActionMenuItem =
   | { hint?: string; href: string; label: string }
@@ -34,7 +35,23 @@ export function ActionMenu({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+
+  // A "#section" item opens that hidden form section. A same-page link
+  // changes the address without a hashchange event, so the section would
+  // never hear it; open it directly instead.
+  function onItemClick(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
+    setOpen(false);
+
+    if (!href.startsWith("#") || href.length < 2) return;
+
+    const id = href.slice(1);
+
+    if (openFormSection(id, buttonRef.current ?? undefined)) {
+      event.preventDefault();
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -63,6 +80,7 @@ export function ActionMenu({
         aria-label={buttonLabel ? undefined : label}
         className={buttonClassName ?? (buttonLabel ? "cl-btn-soft" : "cl-iconbtn")}
         onClick={() => setOpen((value) => !value)}
+        ref={buttonRef}
         type="button"
       >
         {buttonLabel ?? (
@@ -82,7 +100,7 @@ export function ActionMenu({
               <Link
                 href={item.href}
                 key={item.href + item.label}
-                onClick={() => setOpen(false)}
+                onClick={(event) => onItemClick(event, item.href)}
                 prefetch={false}
                 role="menuitem"
               >
