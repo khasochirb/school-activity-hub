@@ -214,8 +214,8 @@ export async function bulkGenerateInviteCodes(
     }
 
     targetStudents = eligibleStudents.filter((student) => {
-      const matchesGrade = !grade || student.grade_level === grade;
-      const matchesClassGroup = !classGroup || student.homeroom === classGroup;
+      const matchesGrade = !grade || student.grade_level?.trim() === grade;
+      const matchesClassGroup = !classGroup || student.homeroom?.trim() === classGroup;
 
       return matchesGrade && matchesClassGroup;
     });
