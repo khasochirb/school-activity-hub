@@ -406,7 +406,9 @@ function GeneratedCodesPanel({
 }
 
 function downloadCsv(csv: string) {
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  // The byte order mark tells Excel the file is UTF-8; without it Excel
+  // reads Cyrillic names as garbage.
+  const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 

@@ -54,7 +54,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sur
   );
   const fileName = `survey-${survey.id.slice(0, 8)}.csv`;
 
-  return new Response(csv, {
+  // The byte order mark tells Excel the file is UTF-8 (Cyrillic answers).
+  return new Response(`\uFEFF${csv}`, {
     headers: {
       "Cache-Control": "no-store",
       "Content-Disposition": `attachment; filename="${fileName}"`,
