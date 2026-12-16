@@ -25,6 +25,7 @@ import {
   rosterGrades,
   type RosterRow,
 } from "@/lib/students/roster-counts";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 import {
   CollapsibleFormSection,
@@ -650,30 +651,39 @@ async function getRosterSummary(
   schoolId: string,
 ) {
   const [{ data: rosters }, { data: memberships }, { count: signups }] = await Promise.all([
+    // Every active student, past Supabase's 1000-row cap.
     timeServer("students.query.summary-rosters", () =>
-      supabase
-        .from("student_rosters")
-        .select("id, first_name, last_name, grade_level, homeroom, profile_id")
-        .eq("school_id", schoolId)
-        .eq("status", "active")
-        .returns<
-          Array<{
-            first_name: string;
-            grade_level: string | null;
-            homeroom: string | null;
-            id: string;
-            last_name: string;
-            profile_id: string | null;
-          }>
-        >(),
+      fetchAllRows((from, to) =>
+        supabase
+          .from("student_rosters")
+          .select("id, first_name, last_name, grade_level, homeroom, profile_id")
+          .eq("school_id", schoolId)
+          .eq("status", "active")
+          .order("id", { ascending: true })
+          .range(from, to)
+          .returns<
+            Array<{
+              first_name: string;
+              grade_level: string | null;
+              homeroom: string | null;
+              id: string;
+              last_name: string;
+              profile_id: string | null;
+            }>
+          >(),
+      ),
     ),
     timeServer("students.query.summary-memberships", () =>
-      supabase
-        .from("club_memberships")
-        .select("student_roster_id")
-        .eq("school_id", schoolId)
-        .eq("status", "active")
-        .returns<Array<{ student_roster_id: string }>>(),
+      fetchAllRows((from, to) =>
+        supabase
+          .from("club_memberships")
+          .select("student_roster_id")
+          .eq("school_id", schoolId)
+          .eq("status", "active")
+          .order("id", { ascending: true })
+          .range(from, to)
+          .returns<Array<{ student_roster_id: string }>>(),
+      ),
     ),
     timeServer("students.query.summary-signups", () =>
       supabase

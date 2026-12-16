@@ -1452,6 +1452,11 @@ export const en = {
       revoking: "Revoking...",
     },
     bulk: {
+      replaceExisting: {
+        description:
+          "Use this to download names and codes again: codes are shown only once. Students who already have an unused code get a new one, and their old code stops working.",
+        label: "Replace codes they already have",
+      },
       allUnlinked: {
         description: "Every active roster student who has not registered yet.",
         label: "All unlinked active students",
@@ -1462,7 +1467,7 @@ export const en = {
       downloadCsv: "Download CSV",
       errors: {
         allAlreadyHaveCodes:
-          "No invite codes were generated because every selected student already has an active invite code.",
+          "No invite codes were generated because every selected student already has an active invite code. To download their names and codes again, tick \"Replace codes they already have\".",
         chooseFilter: "Choose a grade, class group, or both.",
         chooseStudent: "Choose at least one student.",
         noMatches: "No eligible active students matched that selection.",
@@ -1494,6 +1499,8 @@ export const en = {
       success: {
         generated:
           "Generated {count} invite code(s). Copy or download them now; they will not be shown again.",
+        replacedExisting:
+          "{count} older unused code(s) were revoked and no longer work.",
         skippedExisting:
           "{count} selected student(s) already had an active invite code and were skipped.",
       },

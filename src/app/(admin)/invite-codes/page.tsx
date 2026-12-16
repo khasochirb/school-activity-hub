@@ -15,6 +15,7 @@ import {
   pageRows,
 } from "@/lib/list-filters";
 import { timeServer } from "@/lib/server-timing";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 import {
   CollapsibleFormSection,
@@ -137,16 +138,21 @@ export default async function InviteCodesPage({
     { data: openStudentCodes },
   ] =
     await Promise.all([
+      // The whole roster, past Supabase's 1000-row cap.
       timeServer("invite-codes.query.active-students", () =>
-        supabase
-          .from("student_rosters")
-          .select(
-            "id, first_name, last_name, grade_level, homeroom, profile_id, student_number",
-          )
-          .eq("school_id", profile.school_id)
-          .eq("status", "active")
-          .order("last_name", { ascending: true })
-          .returns<ActiveStudent[]>(),
+        fetchAllRows((from, to) =>
+          supabase
+            .from("student_rosters")
+            .select(
+              "id, first_name, last_name, grade_level, homeroom, profile_id, student_number",
+            )
+            .eq("school_id", profile.school_id)
+            .eq("status", "active")
+            .order("last_name", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to)
+            .returns<ActiveStudent[]>(),
+        ),
       ),
       timeServer("invite-codes.query.invite-history", () =>
         inviteHistoryQuery
@@ -156,17 +162,20 @@ export default async function InviteCodesPage({
       ),
       // Unused, unexpired student codes: who has a code but has not joined.
       timeServer("invite-codes.query.open-student-codes", () =>
-        supabase
-          .from("invite_codes")
-          .select("student_roster_id, expires_at")
-          .eq("school_id", profile.school_id)
-          .eq("audience", "student")
-          .eq("status", "active")
-          .eq("use_count", 0)
-          .is("redeemed_at", null)
-          .gt("expires_at", now)
-          .limit(5000)
-          .returns<Array<{ expires_at: string; student_roster_id: string | null }>>(),
+        fetchAllRows((from, to) =>
+          supabase
+            .from("invite_codes")
+            .select("id, student_roster_id, expires_at")
+            .eq("school_id", profile.school_id)
+            .eq("audience", "student")
+            .eq("status", "active")
+            .eq("use_count", 0)
+            .is("redeemed_at", null)
+            .gt("expires_at", now)
+            .order("id", { ascending: true })
+            .range(from, to)
+            .returns<Array<{ expires_at: string; student_roster_id: string | null }>>(),
+        ),
       ),
     ]);
 
@@ -256,6 +265,8 @@ export default async function InviteCodesPage({
     ),
     selectAll: t("invites.bulk.selectAll"),
     selectedCount: t("invites.bulk.selectedCount"),
+    replaceExisting: t("invites.bulk.replaceExisting.label"),
+    replaceExistingDescription: t("invites.bulk.replaceExisting.description"),
   };
   const parentBulkLabels = {
     ...bulkLabels,
