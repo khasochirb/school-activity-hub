@@ -67,23 +67,66 @@ export function BulkGenerateInviteForm({
   );
   const [mode, setMode] = useState("all_unlinked");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const eligibleStudents =
-    audience === "parent" ? students : students.filter((student) => !student.profile_id);
+  const [grade, setGrade] = useState("");
+  const [classGroup, setClassGroup] = useState("");
+  const eligibleStudents = useMemo(
+    () =>
+      audience === "parent" ? students : students.filter((student) => !student.profile_id),
+    [audience, students],
+  );
   const gradeOptions = useMemo(
     () => uniqueOptions(eligibleStudents.map((student) => student.grade_level)),
     [eligibleStudents],
   );
+  // Only the classes of the chosen grade, so 9 offers 9а…9ё and not 12е.
   const classGroupOptions = useMemo(
-    () => uniqueOptions(eligibleStudents.map((student) => student.homeroom)),
-    [eligibleStudents],
+    () =>
+      uniqueOptions(
+        eligibleStudents
+          .filter((student) => !grade || student.grade_level?.trim() === grade)
+          .map((student) => student.homeroom),
+      ),
+    [eligibleStudents, grade],
+  );
+  // The grade and class pickers narrow the list below as well as the codes
+  // made, except under "all unlinked students", which ignores them.
+  const filtersApply = mode !== "all_unlinked";
+  const visibleStudents = useMemo(
+    () =>
+      filtersApply
+        ? eligibleStudents.filter(
+            (student) =>
+              (!grade || student.grade_level?.trim() === grade) &&
+              (!classGroup || student.homeroom?.trim() === classGroup),
+          )
+        : eligibleStudents,
+    [classGroup, eligibleStudents, filtersApply, grade],
   );
   const hasEligibleStudents = eligibleStudents.length > 0;
-  const eligibleIds = eligibleStudents.map((student) => student.id);
-  const allSelected = hasEligibleStudents && eligibleIds.every((id) => selected.has(id));
-  const someSelected = !allSelected && eligibleIds.some((id) => selected.has(id));
+  const visibleIds = visibleStudents.map((student) => student.id);
+  const selectedVisibleCount = visibleIds.filter((id) => selected.has(id)).length;
+  const allSelected = visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
+  const someSelected = !allSelected && selectedVisibleCount > 0;
+
+  function chooseGrade(nextGrade: string) {
+    setGrade(nextGrade);
+
+    // Drop a class that is not in the new grade.
+    if (
+      classGroup &&
+      nextGrade &&
+      !eligibleStudents.some(
+        (student) =>
+          student.grade_level?.trim() === nextGrade &&
+          student.homeroom?.trim() === classGroup,
+      )
+    ) {
+      setClassGroup("");
+    }
+  }
 
   function chooseAll(checked: boolean) {
-    setSelected(toggleAll(eligibleIds, checked));
+    setSelected(toggleAll(visibleIds, checked));
     if (checked) setMode("selected");
   }
 
@@ -132,8 +175,10 @@ export function BulkGenerateInviteForm({
             {labels.grade}
             <select
               className="h-11 rounded-md border bg-white px-3 text-base outline-none transition disabled:bg-slate-100"
-              disabled={mode !== "filtered" || !gradeOptions.length}
+              disabled={!filtersApply || !gradeOptions.length}
               name="grade"
+              onChange={(event) => chooseGrade(event.target.value)}
+              value={grade}
             >
               <option value="">{labels.anyGrade}</option>
               {gradeOptions.map((grade) => (
@@ -147,8 +192,10 @@ export function BulkGenerateInviteForm({
             {labels.classGroup}
             <select
               className="h-11 rounded-md border bg-white px-3 text-base outline-none transition disabled:bg-slate-100"
-              disabled={mode !== "filtered" || !classGroupOptions.length}
+              disabled={!filtersApply || !classGroupOptions.length}
               name="class_group"
+              onChange={(event) => setClassGroup(event.target.value)}
+              value={classGroup}
             >
               <option value="">{labels.anyClassGroup}</option>
               {classGroupOptions.map((classGroup) => (
@@ -183,14 +230,14 @@ export function BulkGenerateInviteForm({
                   {labels.selectAll}
                 </label>
                 <span aria-live="polite" className="text-sm text-slate-600">
-                  {selectedCountLabel(labels.selectedCount, selected.size, eligibleIds.length)}
+                  {selectedCountLabel(labels.selectedCount, selectedVisibleCount, visibleIds.length)}
                 </span>
               </div>
             ) : null}
           </div>
-          {hasEligibleStudents ? (
+          {visibleStudents.length ? (
             <div className="max-h-72 divide-y divide-slate-200 overflow-y-auto">
-              {eligibleStudents.map((student) => (
+              {visibleStudents.map((student) => (
                 <label
                   className="flex cursor-pointer items-start gap-3 p-4 text-sm"
                   key={student.id}
@@ -372,7 +419,9 @@ function downloadCsv(csv: string) {
 function uniqueOptions(values: Array<string | null>) {
   return Array.from(
     new Set(values.map((value) => value?.trim()).filter(Boolean) as string[]),
-  ).sort((first, second) => first.localeCompare(second));
+  ).sort((first, second) =>
+    first.localeCompare(second, undefined, { numeric: true }),
+  );
 }
 
 function studentName(student: ActiveStudent) {
