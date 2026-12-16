@@ -10,6 +10,7 @@ import {
 } from "@/lib/i18n/dictionary";
 import { getCurrentLocale } from "@/lib/i18n/get-locale";
 import { timeServer } from "@/lib/server-timing";
+import { chunk, fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 type ServerI18n = {
@@ -228,15 +229,22 @@ export async function bulkGenerateInviteCodes(
     });
   }
 
+  // Codes are stored only as hashes, so a code already made cannot be shown
+  // again. "Replace" makes fresh codes for students who have one and
+  // revokes the old ones, so the admin can download names and codes again.
+  const replaceExisting = formData.get("replace_existing") === "on";
   const targetStudentIds = targetStudents.map((student) => student.id);
-  const studentsWithActiveInvites = await getStudentsWithActiveInvites(
+  const openInvites = await getOpenInvites(
     profile.school_id,
     targetStudentIds,
     audience,
   );
-  const studentsNeedingInvites = targetStudents.filter(
-    (student) => !studentsWithActiveInvites.has(student.id),
+  const studentsWithActiveInvites = new Set(
+    openInvites.map((invite) => invite.student_roster_id),
   );
+  const studentsNeedingInvites = replaceExisting
+    ? targetStudents
+    : targetStudents.filter((student) => !studentsWithActiveInvites.has(student.id));
 
   if (!studentsNeedingInvites.length) {
     return createBulkState({
@@ -251,26 +259,43 @@ export async function bulkGenerateInviteCodes(
     student,
   }));
   const supabase = await createClient();
-  const { error } = await timeServer(
-    "invite-codes.action.bulk-generate.insert",
-    () =>
-      supabase.from("invite_codes").insert(
-        generatedCodes.map(({ code, student }) => ({
-          school_id: profile.school_id,
-          student_roster_id: student.id,
-          created_by_profile_id: profile.id,
-          audience,
-          code_hash: hashInviteCode(code),
-          code_hint: `${code.slice(0, 4)}...`,
-          status: "active",
-          max_uses: 1,
-          use_count: 0,
-          expires_at: expiresAt.toISOString(),
-        })),
-      ),
-  );
+  const insertRows = generatedCodes.map(({ code, student }) => ({
+    school_id: profile.school_id,
+    student_roster_id: student.id,
+    created_by_profile_id: profile.id,
+    audience,
+    code_hash: hashInviteCode(code),
+    code_hint: `${code.slice(0, 4)}...`,
+    status: "active",
+    max_uses: 1,
+    use_count: 0,
+    expires_at: expiresAt.toISOString(),
+  }));
+  // One insert per batch keeps each request small. If a later batch fails,
+  // the earlier codes exist but were never shown, so revoke them again.
+  const insertedIds: string[] = [];
+  let error: unknown = null;
+
+  for (const batch of chunk(insertRows, 500)) {
+    const result = await timeServer("invite-codes.action.bulk-generate.insert", () =>
+      supabase
+        .from("invite_codes")
+        .insert(batch)
+        .select("id")
+        .returns<Array<{ id: string }>>(),
+    );
+
+    if (result.error) {
+      error = result.error;
+      break;
+    }
+
+    insertedIds.push(...(result.data ?? []).map((row) => row.id));
+  }
 
   if (error) {
+    await revokeInviteIds(profile.school_id, insertedIds);
+
     return createBulkState({
       message: tf("invites.errors.generateFailed", {
         error: t("common.somethingWentWrong"),
@@ -278,6 +303,14 @@ export async function bulkGenerateInviteCodes(
       success: false,
     });
   }
+
+  // Only now that the new codes exist do the old ones stop working.
+  const replacedCount = replaceExisting
+    ? await revokeInviteIds(
+        profile.school_id,
+        openInvites.map((invite) => invite.id),
+      )
+    : 0;
 
   revalidatePath("/invite-codes");
 
@@ -296,7 +329,11 @@ export async function bulkGenerateInviteCodes(
       ? ` ${tf("invites.bulk.success.skippedExisting", {
           count: skippedCount,
         })}`
-      : "";
+      : replacedCount > 0
+        ? ` ${tf("invites.bulk.success.replacedExisting", {
+            count: replacedCount,
+          })}`
+        : "";
 
   return createBulkState({
     codes,
@@ -380,57 +417,89 @@ async function getEligibleBulkStudents(schoolId: string, audience: "parent" | "s
   const supabase = await createClient();
   const { data: students } = await timeServer(
     "invite-codes.action.bulk-generate.eligible-students",
-    () => {
-      let query = supabase
-        .from("student_rosters")
-        .select(
-          "id, first_name, last_name, grade_level, homeroom, student_number",
-        )
-        .eq("school_id", schoolId)
-        .eq("status", "active");
+    () =>
+      fetchAllRows((from, to) => {
+        let query = supabase
+          .from("student_rosters")
+          .select(
+            "id, first_name, last_name, grade_level, homeroom, student_number",
+          )
+          .eq("school_id", schoolId)
+          .eq("status", "active");
 
-      if (audience === "student") query = query.is("profile_id", null);
+        if (audience === "student") query = query.is("profile_id", null);
 
-      return query
-        .order("last_name", { ascending: true })
-        .returns<BulkInviteStudent[]>();
-    },
+        return query
+          .order("last_name", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to)
+          .returns<BulkInviteStudent[]>();
+      }),
   );
 
-  return students ?? [];
+  return students;
 }
 
-async function getStudentsWithActiveInvites(
+// Unused, unexpired codes of these students for this audience.
+async function getOpenInvites(
   schoolId: string,
   studentIds: string[],
   audience: "parent" | "student",
 ) {
-  if (!studentIds.length) {
-    return new Set<string>();
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+  const invites: Array<{ id: string; student_roster_id: string }> = [];
+
+  for (const ids of chunk(studentIds, 150)) {
+    const { data } = await timeServer(
+      "invite-codes.action.bulk-generate.existing-active-invites",
+      () =>
+        supabase
+          .from("invite_codes")
+          .select("id, student_roster_id")
+          .eq("school_id", schoolId)
+          .eq("audience", audience)
+          .eq("status", "active")
+          .eq("use_count", 0)
+          .is("redeemed_at", null)
+          .gt("expires_at", now)
+          .in("student_roster_id", ids)
+          .returns<Array<{ id: string; student_roster_id: string | null }>>(),
+    );
+
+    (data ?? []).forEach((invite) => {
+      if (invite.student_roster_id) {
+        invites.push({ id: invite.id, student_roster_id: invite.student_roster_id });
+      }
+    });
   }
 
+  return invites;
+}
+
+// Revokes unused codes by id; returns how many were revoked.
+async function revokeInviteIds(schoolId: string, inviteIds: string[]) {
   const supabase = await createClient();
-  const { data: inviteCodes } = await timeServer(
-    "invite-codes.action.bulk-generate.existing-active-invites",
-    () =>
+  let revoked = 0;
+
+  for (const ids of chunk(inviteIds, 150)) {
+    const { data } = await timeServer("invite-codes.action.bulk-generate.revoke", () =>
       supabase
         .from("invite_codes")
-        .select("student_roster_id")
+        .update({ status: "revoked" })
         .eq("school_id", schoolId)
-        .eq("audience", audience)
         .eq("status", "active")
         .eq("use_count", 0)
         .is("redeemed_at", null)
-        .gt("expires_at", new Date().toISOString())
-        .in("student_roster_id", studentIds)
-        .returns<Array<{ student_roster_id: string | null }>>(),
-  );
+        .in("id", ids)
+        .select("id")
+        .returns<Array<{ id: string }>>(),
+    );
 
-  return new Set(
-    (inviteCodes ?? [])
-      .map((inviteCode) => inviteCode.student_roster_id)
-      .filter((studentId): studentId is string => Boolean(studentId)),
-  );
+    revoked += data?.length ?? 0;
+  }
+
+  return revoked;
 }
 
 function createBulkState({

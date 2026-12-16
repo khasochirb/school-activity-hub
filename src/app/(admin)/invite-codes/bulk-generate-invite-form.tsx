@@ -42,6 +42,8 @@ type BulkGenerateInviteFormLabels = {
   generating: string;
   grade: string;
   noEligibleStudents: string;
+  replaceExisting: string;
+  replaceExistingDescription: string;
   scope: string;
   selectedDescription: string;
   selectedLabel: string;
@@ -206,6 +208,18 @@ export function BulkGenerateInviteForm({
             </select>
           </label>
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-slate-200 p-3">
+          <input className="mt-1 cursor-pointer" name="replace_existing" type="checkbox" />
+          <span>
+            <span className="block text-sm font-semibold text-slate-900">
+              {labels.replaceExisting}
+            </span>
+            <span className="mt-1 block text-sm text-slate-600">
+              {labels.replaceExistingDescription}
+            </span>
+          </span>
+        </label>
 
         <div className="rounded-md border border-slate-200">
           <div className="border-b border-slate-200 p-4">
