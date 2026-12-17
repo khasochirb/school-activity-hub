@@ -17,7 +17,10 @@ export type ConsoleShellLabels = {
   clubs: string;
   home: string;
   inviteCodes: string;
+  parentCodes: string;
   sectionSchool: string;
+  staff: string;
+  surveys: string;
   students: string;
   connections: string;
   feedback: string;
@@ -47,6 +50,9 @@ const ICONS: Record<string, string[]> = {
   events: ["M4 6h16v15H4z", "M4 10h16", "M8 3v4", "M16 3v4"],
   log: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
   reports: ["M5 20V10", "M12 20V4", "M19 20v-7"],
+  staff: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M22 21v-2a4 4 0 0 0-3-3.9", "M16 3.1a4 4 0 0 1 0 7.8"],
+  surveys: ["M9 3h6v3H9z", "M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3", "M9 11h6", "M9 15h6"],
+  parents: ["M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M3 20v-1a4 4 0 0 1 4-4", "M17 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", "M13 20v-.5a4 4 0 0 1 8 0v.5", "M10 20v-1a4 4 0 0 0-1-2.6"],
   schools: ["M3 21h18", "M5 21V8l7-5 7 5v13", "M9 21v-6h6v6"],
   sites: ["M3 12h18", "M12 3a14 14 0 0 1 0 18", "M12 3a14 14 0 0 0 0 18", "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"],
 };
@@ -96,7 +102,10 @@ export function ConsoleShell({
     { href: "/events", icon: "events", label: labels.activities },
     { href: "/clubs", icon: "connections", label: labels.clubs },
     { href: "/students", icon: "admins", label: labels.students },
+    { href: "/staff", icon: "staff", label: labels.staff },
     { href: "/invite-codes", icon: "log", label: labels.inviteCodes },
+    { href: "/invite-codes#parent-codes", icon: "parents", label: labels.parentCodes },
+    { href: "/surveys", icon: "surveys", label: labels.surveys },
     { href: "/reports", icon: "reports", label: labels.reports },
   ];
   const system = [
